@@ -4,6 +4,7 @@ import Departments from '@/components/home/Departments';
 import FeatherdDoctors from '@/components/home/FeaturedDoctors';
 import HowItWorks from '@/components/home/HowItWorks';
 import TrustSection from '@/components/home/TrustSection';
+import AIAssistant from '@/components/home/AIAssistant';
 
 const page = () => {
   return (
@@ -13,6 +14,7 @@ const page = () => {
       <FeatherdDoctors />
       <HowItWorks />
       <TrustSection />
+      <AIAssistant /> 
     </div>
   );
 };
