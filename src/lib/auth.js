@@ -111,7 +111,7 @@ export const auth = betterAuth({
         before: async (user) => {
           const email = user.email?.trim().toLowerCase();
 
-          // Only the designated email gets Admin role.
+          // Admin account
           if (email === ADMIN_EMAIL) {
             return {
               data: {
@@ -130,7 +130,6 @@ export const auth = betterAuth({
             throw new Error("Invalid registration type.");
           }
 
-          // Patient registration
           if (accountType === "patient") {
             return {
               data: {
@@ -143,17 +142,69 @@ export const auth = betterAuth({
             };
           }
 
-          // Doctor / Clinic registration
-          if (accountType === "doctor" || accountType === "clinic") {
-            return {
-              data: {
-                ...user,
-                accountType,
-                role: "operator",
-                operatorType: accountType,
-                operatorStatus: "pending",
+          return {
+            data: {
+              ...user,
+              accountType,
+              role: "operator",
+              operatorType: accountType,
+              operatorStatus: "pending",
+            },
+          };
+        },
+
+        after: async (user) => {
+          const db = client.db(databaseName);
+          const now = new Date();
+
+          // Doctor registration
+          if (user.operatorType === "doctor") {
+            await db.collection("doctors").updateOne(
+              { userId: user.id },
+              {
+                $set: {
+                  userId: user.id,
+                  name: user.name,
+                  email: user.email,
+                  specialization: user.specialization || "",
+                  qualification: user.qualification || "",
+                  medicalLicense: user.medicalLicense || "",
+                  experience: user.experience || 0,
+                  hospitalName: user.hospitalName || "",
+                  verificationStatus: "pending",
+                  isActive: false,
+                  updatedAt: now,
+                },
+                $setOnInsert: {
+                  createdAt: now,
+                },
               },
-            };
+              { upsert: true }
+            );
+          }
+
+          // Clinic registration
+          if (user.operatorType === "clinic") {
+            await db.collection("clinics").updateOne(
+              { userId: user.id },
+              {
+                $set: {
+                  userId: user.id,
+                  name: user.name,
+                  email: user.email,
+                  registrationNumber: user.clinicRegistrationNumber || "",
+                  address: user.clinicAddress || "",
+                  phone: user.clinicPhone || "",
+                  verificationStatus: "pending",
+                  isActive: false,
+                  updatedAt: now,
+                },
+                $setOnInsert: {
+                  createdAt: now,
+                },
+              },
+              { upsert: true }
+            );
           }
         },
       },

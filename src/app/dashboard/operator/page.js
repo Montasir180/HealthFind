@@ -1,3 +1,4 @@
+
 import {
   CalendarDays,
   Users,
@@ -10,14 +11,119 @@ import {
 import Link from "next/link";
 import StatCard from "@/components/dashboard/StatCard";
 import { requireRole } from "@/lib/auth-guard";
+import { getDatabase } from "@/lib/db";
 
-// Session-dependent page: cannot be prerendered into the static shell.
 export const instant = false;
 
 export default async function OperatorDashboard() {
   const session = await requireRole(["operator"]);
 
   const operatorType = session.user.operatorType;
+  const userId = session.user.id;
+
+  const db = await getDatabase();
+
+  // Get operator profile
+  const profileCollection =
+    operatorType === "doctor" ? "doctors" : "clinics";
+
+  const profile = await db.collection(profileCollection).findOne({
+    userId,
+  });
+
+  // Default statistics
+  let statistics = {
+    totalAppointments: 0,
+    todayAppointments: 0,
+    pendingAppointments: 0,
+    completedAppointments: 0,
+    totalPatients: 0,
+  };
+
+  // Only approved operators can view operational statistics
+  if (session.user.operatorStatus === "approved" && profile) {
+    const appointmentFilter =
+      operatorType === "doctor"
+        ? { doctorId: userId }
+        : { clinicId: userId };
+
+    const appointments = db.collection("appointments");
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const [
+      totalAppointments,
+      todayAppointments,
+      pendingAppointments,
+      completedAppointments,
+      patients,
+    ] = await Promise.all([
+      appointments.countDocuments(appointmentFilter),
+
+      appointments.countDocuments({
+        ...appointmentFilter,
+        appointmentDate: {
+          $gte: today,
+          $lt: tomorrow,
+        },
+      }),
+
+      appointments.countDocuments({
+        ...appointmentFilter,
+        status: "pending",
+      }),
+
+      appointments.countDocuments({
+        ...appointmentFilter,
+        status: "completed",
+      }),
+
+      appointments.distinct("patientId", appointmentFilter),
+    ]);
+
+    statistics = {
+      totalAppointments,
+      todayAppointments,
+      pendingAppointments,
+      completedAppointments,
+      totalPatients: patients.length,
+    };
+  }
+
+  const statCards = [
+    {
+      title: "Appointments",
+      value: statistics.totalAppointments.toString(),
+      description: "Total appointments",
+      icon: CalendarDays,
+      color: "blue",
+    },
+    {
+      title: "Patients",
+      value: statistics.totalPatients.toString(),
+      description: "Total patients",
+      icon: Users,
+      color: "green",
+    },
+    {
+      title: "Pending",
+      value: statistics.pendingAppointments.toString(),
+      description: "Awaiting confirmation",
+      icon: Clock,
+      color: "purple",
+    },
+    {
+      title: "Completed",
+      value: statistics.completedAppointments.toString(),
+      description: "Completed appointments",
+      icon: Star,
+      color: "orange",
+    },
+  ];
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 py-6 space-y-8">
@@ -41,52 +147,36 @@ export default async function OperatorDashboard() {
         </p>
 
         <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-amber-400/20 px-4 py-2 text-sm font-semibold text-amber-200">
-
           <Clock size={16} />
 
           {session.user.operatorStatus === "approved"
             ? "Verified Operator"
             : "Pending Verification"}
-
         </div>
-
       </section>
 
       {/* Statistics */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
 
-        <StatCard
-          title="Appointments"
-          value="0"
-          description="Total appointments"
-          icon={CalendarDays}
-          color="blue"
-        />
+        {statCards.map((card) => (
+          <StatCard key={card.title} {...card} />
+        ))}
 
-        <StatCard
-          title="Patients"
-          value="0"
-          description="Total patients"
-          icon={Users}
-          color="green"
-        />
+      </section>
 
-        <StatCard
-          title="Earnings"
-          value="৳0"
-          description="Total earnings"
-          icon={CreditCard}
-          color="purple"
-        />
+      {/* Today's Appointments */}
+      <section className="rounded-2xl border border-slate-100 bg-white p-6">
+        <h2 className="text-lg font-bold text-[#102A56]">
+          Today&apos;s Appointments
+        </h2>
 
-        <StatCard
-          title="Rating"
-          value="—"
-          description="Patient reviews"
-          icon={Star}
-          color="orange"
-        />
+        <p className="mt-2 text-3xl font-bold text-[#123EAD]">
+          {statistics.todayAppointments}
+        </p>
 
+        <p className="mt-1 text-sm text-slate-500">
+          Appointments scheduled for today.
+        </p>
       </section>
 
       {/* Quick Actions */}
@@ -149,7 +239,6 @@ export default async function OperatorDashboard() {
           })}
 
         </div>
-
       </section>
 
     </div>
