@@ -190,7 +190,7 @@ export default function AIAssistant() {
 
                   <div className="max-w-[85%] rounded-2xl rounded-tl-none border border-slate-100 bg-white p-4 shadow-sm">
                     <p className="text-xs leading-6 text-slate-600">
-                      Hello! I'm your HealthFind AI Assistant.
+                      Hello! I&apos;m your HealthFind AI Assistant.
                       How can I help you today?
                     </p>
                   </div>
@@ -202,7 +202,7 @@ export default function AIAssistant() {
 
                   <div className="max-w-[85%] rounded-2xl rounded-tr-none bg-[#123EAD] p-4 shadow-sm">
                     <p className="text-xs leading-6 text-white">
-                      I've been experiencing frequent headaches.
+                      I&apos;ve been experiencing frequent headaches.
                       Which specialist should I consult?
                     </p>
                   </div>

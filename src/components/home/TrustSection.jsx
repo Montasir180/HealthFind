@@ -287,7 +287,7 @@ export default function TrustSection() {
                 </div>
 
                 <p className="mt-6 min-h-[150px] text-base leading-8 text-slate-600 sm:text-lg">
-                  "{testimonial.review}"
+                  &quot;{testimonial.review}&quot;
                 </p>
 
                 <div className="mt-8 flex items-center justify-between border-t border-blue-100 pt-7">

@@ -1,0 +1,162 @@
+import { betterAuth } from "better-auth";
+import { mongodbAdapter } from "@better-auth/mongo-adapter";
+
+import { client, databaseName } from "@/lib/mongodb";
+
+const ADMIN_EMAIL = "montasirislam@admin.com";
+
+export const auth = betterAuth({
+  database: mongodbAdapter(client.db(databaseName), {
+    client,
+  }),
+
+  baseURL: process.env.BETTER_AUTH_URL,
+  secret: process.env.BETTER_AUTH_SECRET,
+
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+  },
+
+  user: {
+    additionalFields: {
+      // Registration selection
+      accountType: {
+        type: "string",
+        required: false,
+        defaultValue: "patient",
+        input: true,
+      },
+
+      // Actual authorization role
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "patient",
+        input: false,
+      },
+
+      // Doctor or Clinic
+      operatorType: {
+        type: "string",
+        required: false,
+        defaultValue: "none",
+        input: false,
+      },
+
+      // Operator approval
+      operatorStatus: {
+        type: "string",
+        required: false,
+        defaultValue: "not_applicable",
+        input: false,
+      },
+
+      // Doctor information
+      specialization: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+
+      qualification: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+
+      medicalLicense: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+
+      experience: {
+        type: "number",
+        required: false,
+        input: true,
+      },
+
+      hospitalName: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+
+      // Clinic information
+      clinicRegistrationNumber: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+
+      clinicAddress: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+
+      clinicPhone: {
+        type: "string",
+        required: false,
+        input: true,
+      },
+    },
+  },
+
+  // Server-side role assignment
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const email = user.email?.trim().toLowerCase();
+
+          // Only the designated email gets Admin role.
+          if (email === ADMIN_EMAIL) {
+            return {
+              data: {
+                ...user,
+                accountType: "admin",
+                role: "admin",
+                operatorType: "none",
+                operatorStatus: "not_applicable",
+              },
+            };
+          }
+
+          const accountType = user.accountType;
+
+          if (!["patient", "doctor", "clinic"].includes(accountType)) {
+            throw new Error("Invalid registration type.");
+          }
+
+          // Patient registration
+          if (accountType === "patient") {
+            return {
+              data: {
+                ...user,
+                accountType: "patient",
+                role: "patient",
+                operatorType: "none",
+                operatorStatus: "not_applicable",
+              },
+            };
+          }
+
+          // Doctor / Clinic registration
+          if (accountType === "doctor" || accountType === "clinic") {
+            return {
+              data: {
+                ...user,
+                accountType,
+                role: "operator",
+                operatorType: accountType,
+                operatorStatus: "pending",
+              },
+            };
+          }
+        },
+      },
+    },
+  },
+});

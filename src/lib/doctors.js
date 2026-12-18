@@ -11,7 +11,7 @@ export const doctors = [
     fee: 1200,
     rating: 4.9,
     reviews: 124,
-    image: "/images/doctors/doctor-1.png",
+    image: "/Smiling Doctor with Stethoscope.png",
     about:
       "Dr. Sarah Ahmed is a cardiology specialist with experience in cardiovascular health, heart disease prevention, and patient care.",
     availableDays: ["Monday", "Tuesday", "Wednesday", "Friday"],
@@ -29,7 +29,7 @@ export const doctors = [
     fee: 1000,
     rating: 4.8,
     reviews: 98,
-    image: "/images/doctors/doctor-2.png",
+    image: "/Smiling Doctor with Stethoscope 2.png",
     about:
       "Dr. Rahman Khan specializes in neurological healthcare and the assessment of conditions affecting the brain and nervous system.",
     availableDays: ["Sunday", "Monday", "Wednesday", "Thursday"],
@@ -47,7 +47,7 @@ export const doctors = [
     fee: 800,
     rating: 4.7,
     reviews: 86,
-    image: "/images/doctors/doctor-3.png",
+    image: "/Smiling Doctor with Stethoscope 3.png",
     about:
       "Dr. Nusrat Jahan provides pediatric healthcare, focusing on children's growth, development, and general medical needs.",
     availableDays: ["Sunday", "Tuesday", "Thursday", "Friday"],
@@ -65,7 +65,7 @@ export const doctors = [
     fee: 1500,
     rating: 4.9,
     reviews: 156,
-    image: "/images/doctors/doctor-4.png",
+    image: "/Smiling Doctor with Stethoscope 4.png",
     about:
       "Dr. Mahmud Hasan specializes in musculoskeletal healthcare, orthopedic assessment, and treatment planning.",
     availableDays: ["Sunday", "Monday", "Tuesday", "Thursday"],

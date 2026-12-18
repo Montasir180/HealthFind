@@ -24,7 +24,7 @@ const doctors = [
     rating: 4.9,
     reviews: 128,
     fee: 1200,
-    image: "/images/doctors/doctor-1.png",
+    image: "/Smiling Doctor with Stethoscope.png",
     available: true,
   },
   {
@@ -35,7 +35,7 @@ const doctors = [
     rating: 4.8,
     reviews: 96,
     fee: 1500,
-    image: "/images/doctors/doctor-2.png",
+    image: "/Smiling Doctor with Stethoscope 2.png",
     available: true,
   },
   {
@@ -46,7 +46,7 @@ const doctors = [
     rating: 4.9,
     reviews: 214,
     fee: 1000,
-    image: "/images/doctors/doctor-3.png",
+    image: "/Smiling Doctor with Stethoscope 3.png",
     available: false,
   },
   {
@@ -57,7 +57,7 @@ const doctors = [
     rating: 4.7,
     reviews: 87,
     fee: 900,
-    image: "/images/doctors/doctor-4.png",
+    image: "/Smiling Doctor with Stethoscope 4.png",
     available: true,
   },
 ];

@@ -290,7 +290,7 @@ export default function BookingForm({
 
                 <p className="text-xs leading-6 text-slate-500">
                   By continuing, you confirm that the information provided
-                  is accurate and agree to the platform's appointment terms
+                  is accurate and agree to the platform&apos;s appointment terms
                   and privacy policy.
                 </p>
               </div>

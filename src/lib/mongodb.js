@@ -1,29 +1,29 @@
 import { MongoClient } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
+const databaseName = process.env.MONGODB_DB;
 
 if (!uri) {
-  throw new Error("Please add MONGODB_URI to your .env.local file");
+  throw new Error("MONGODB_URI is missing from .env.local");
 }
 
-const options = {};
-
-let client;
-let clientPromise;
-
-if (process.env.NODE_ENV === "development") {
-  // Reuse the connection during Next.js development hot reloads.
-  let globalWithMongo = global;
-
-  if (!globalWithMongo._mongoClientPromise) {
-    client = new MongoClient(uri, options);
-    globalWithMongo._mongoClientPromise = client.connect();
-  }
-
-  clientPromise = globalWithMongo._mongoClientPromise;
-} else {
-  client = new MongoClient(uri, options);
-  clientPromise = client.connect();
+if (!databaseName) {
+  throw new Error("MONGODB_DB is missing from .env.local");
 }
+
+const globalForMongo = globalThis;
+
+const client =
+  globalForMongo.mongoClient || new MongoClient(uri);
+
+const clientPromise =
+  globalForMongo.mongoClientPromise || client.connect();
+
+if (process.env.NODE_ENV !== "production") {
+  globalForMongo.mongoClient = client;
+  globalForMongo.mongoClientPromise = clientPromise;
+}
+
+export { client, clientPromise, databaseName };
 
 export default clientPromise;

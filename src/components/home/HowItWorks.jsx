@@ -79,7 +79,7 @@ export default function HowItWorks() {
         </h2>
 
         <p className="mx-auto mt-5 max-w-[520px] text-sm leading-7 text-slate-500 md:text-base">
-          Getting the right medical care shouldn't be complicated.
+          Getting the right medical care shouldn&apos;t be complicated.
           Follow four simple steps to connect with trusted specialists.
         </p>
       </motion.div>

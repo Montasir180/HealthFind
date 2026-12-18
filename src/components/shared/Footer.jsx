@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -35,15 +35,19 @@ const departments = [
   "General Medicine",
 ];
 
-export default function Footer() {
-  // Set the year after mount: reading `new Date()` during render is
-  // rejected by Next.js prerendering (Cache Components), and rendering
-  // it client-side avoids a hydration mismatch.
-  const [year, setYear] = useState(null);
+function subscribeToYear() {
+  return () => {};
+}
 
-  useEffect(() => {
-    setYear(new Date().getFullYear());
-  }, []);
+export default function Footer() {
+  // Read the year client-side only: reading `new Date()` during render is
+  // rejected by Next.js prerendering (Cache Components), and the server
+  // snapshot (`null`) avoids a hydration mismatch.
+  const year = useSyncExternalStore(
+    subscribeToYear,
+    () => new Date().getFullYear(),
+    () => null,
+  );
 
   return (
     <footer className="relative overflow-hidden bg-[#102A56] text-white">
@@ -145,7 +149,7 @@ export default function Footer() {
             <h3 className="mb-6 text-lg font-semibold">Get In Touch</h3>
 
             <p className="mb-6 text-sm leading-6 text-blue-100/70">
-              Have questions about appointments or our platform? We'd love to
+              Have questions about appointments or our platform? We&apos;d love to
               hear from you.
             </p>
 
