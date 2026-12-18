@@ -12,6 +12,10 @@ export async function requireRole(allowedRoles) {
     redirect("/sign-in");
   }
 
+  if (session.user.accountStatus === "disabled") {
+    redirect("/unauthorized");
+  }
+
   if (!allowedRoles.includes(session.user.role)) {
     redirect("/unauthorized");
   }

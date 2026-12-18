@@ -1,12 +1,107 @@
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
 import { getDatabase } from "@/lib/db";
 import { setupAppointmentCollections } from "@/lib/appointment-setup";
+import { createNotification } from "@/lib/notifications";
+import { requireApiRole, jsonOk, jsonError, parsePagination } from "@/lib/api";
+import {
+  APPOINTMENT_STATUSES,
+  appointmentScopeFilter,
+  enrichAppointments,
+  serializeAppointment,
+} from "@/lib/appointments";
+
+export async function GET(request) {
+  await connection();
+  const { user, response } = await requireApiRole([
+    "patient",
+    "operator",
+    "admin",
+  ]);
+  if (response) return response;
+
+  try {
+    const scope = await appointmentScopeFilter(user);
+    if (!scope) return jsonError("Forbidden", 403);
+
+    const { searchParams } = new URL(request.url);
+    const { page, limit, skip } = parsePagination(searchParams);
+    const filter = { ...scope };
+
+    const status = searchParams.get("status");
+    if (status && APPOINTMENT_STATUSES.includes(status)) filter.status = status;
+
+    const date = searchParams.get("date");
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      filter.appointmentDateKey = date;
+    }
+
+    const doctorId = searchParams.get("doctorId");
+    if (doctorId && user.role !== "operator") filter.doctorId = doctorId;
+    if (doctorId && user.role === "operator" && user.operatorType === "clinic") {
+      filter.$and = [
+        scope.$or ? { $or: scope.$or } : {},
+        { doctorId },
+      ];
+      delete filter.$or;
+    }
+
+    const clinicId = searchParams.get("clinicId");
+    if (clinicId && user.role === "admin") filter.clinicId = clinicId;
+
+    const patientId = searchParams.get("patientId");
+    if (patientId && user.role === "admin") filter.patientId = patientId;
+
+    const q = searchParams.get("q")?.trim();
+    if (q) {
+      const db = await getDatabase();
+      const regex = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+      const [docMatches, patMatches] = await Promise.all([
+        db.collection("doctors").find({ name: regex }, { projection: { userId: 1 } }).toArray(),
+        db.collection("user").find({ name: regex }, { projection: { _id: 1 } }).toArray(),
+      ]);
+      const doctorUserIds = docMatches.map((d) => d.userId);
+      const patientIds = patMatches.flatMap((u) => [String(u._id)]);
+      const clauses = [];
+      if (doctorUserIds.length) clauses.push({ doctorId: { $in: doctorUserIds } });
+      if (patientIds.length) clauses.push({ patientId: { $in: patientIds } });
+      if (clauses.length) {
+        filter.$and = [...(filter.$and || []), { $or: clauses }];
+      } else {
+        // No doctor/patient matches the search: empty result set.
+        filter.$and = [...(filter.$and || []), { _id: { $exists: false } }];
+      }
+    }
+
+    const db = await getDatabase();
+    const collection = db.collection("appointments");
+    const [items, total] = await Promise.all([
+      collection.find(filter).sort({ appointmentDate: -1, createdAt: -1 }).skip(skip).limit(limit).toArray(),
+      collection.countDocuments(filter),
+    ]);
+
+    const enriched = await enrichAppointments(items);
+
+    return jsonOk({
+      appointments: enriched.map(serializeAppointment),
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    });
+  } catch (error) {
+    console.error("Appointments GET error:", error);
+    return jsonError("Failed to load appointments", 500);
+  }
+}
 
 export async function POST(request) {
   let reservedSlotId = null;
+  let createdAppointmentId = null;
 
   try {
     // 1. Authentication
@@ -131,6 +226,7 @@ export async function POST(request) {
     const appointment = {
       patientId: session.user.id,
       doctorId,
+      clinicId: doctor.clinicId || null,
       appointmentDate: appointmentDateObject,
       appointmentDateKey: appointmentDate,
       slot: {
@@ -146,6 +242,21 @@ export async function POST(request) {
     };
 
     const result = await appointments.insertOne(appointment);
+    createdAppointmentId = result.insertedId;
+
+    // Link the reservation to the appointment so it can be released on
+    // cancellation/rejection.
+    await appointmentSlots.updateOne(
+      { _id: reservedSlotId },
+      { $set: { appointmentId: createdAppointmentId } }
+    );
+
+    await createNotification({
+      userId: doctorId,
+      title: "New appointment request",
+      message: `A patient booked ${appointmentDate} at ${startTime}.`,
+      type: "appointment",
+    });
 
     return NextResponse.json(
       {
@@ -174,17 +285,11 @@ export async function POST(request) {
       { status: 500 }
     );
   } finally {
-    // Release reservation if appointment creation failed.
-    if (reservedSlotId) {
+    // Release the slot reservation if the appointment was never created.
+    if (reservedSlotId && !createdAppointmentId) {
       try {
         const db = await getDatabase();
-
-        const appointmentExists = await db
-          .collection("appointments")
-          .findOne({ _id: reservedSlotId });
-
-        // Appointment IDs and reservation IDs are different.
-        // Reservation cleanup is handled below using the reservation ID.
+        await db.collection("appointmentSlots").deleteOne({ _id: reservedSlotId });
       } catch (error) {
         console.error("Reservation cleanup error:", error);
       }

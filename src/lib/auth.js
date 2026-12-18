@@ -52,6 +52,16 @@ export const auth = betterAuth({
         input: false,
       },
 
+      // Admin-controlled account state ("active" | "disabled").
+      // Must be declared here or Better Auth strips it from the session,
+      // which would make the disabled-account checks in auth-guard/api inert.
+      accountStatus: {
+        type: "string",
+        required: false,
+        defaultValue: "active",
+        input: false,
+      },
+
       // Doctor information
       specialization: {
         type: "string",

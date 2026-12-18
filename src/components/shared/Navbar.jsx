@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Menu, X, ArrowUpRight, ChevronDown, LogOut, Mail } from "lucide-react";
+import { Menu, X, ArrowUpRight, ChevronDown, LogOut, Mail, LayoutDashboard } from "lucide-react";
 import { signOut, useSession } from "@/lib/auth-client";
+import { getDashboardPath } from "@/lib/dashboard";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -157,6 +158,16 @@ export default function Navbar() {
                   </div>
                 </div>
 
+                <Link
+                  href={getDashboardPath(user.role)}
+                  role="menuitem"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex w-full items-center gap-2.5 px-4 py-3.5 text-left text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-[#123EAD]"
+                >
+                  <LayoutDashboard size={16} />
+                  Dashboard
+                </Link>
+
                 <button
                   type="button"
                   role="menuitem"
@@ -249,6 +260,15 @@ export default function Navbar() {
                     <p className="truncate text-xs text-slate-500">{user.email}</p>
                   </div>
                 </div>
+
+                <Link
+                  href={getDashboardPath(user.role)}
+                  onClick={() => setIsOpen(false)}
+                  className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-blue-50 hover:text-[#123EAD]"
+                >
+                  <LayoutDashboard size={16} />
+                  Dashboard
+                </Link>
 
                 <button
                   type="button"

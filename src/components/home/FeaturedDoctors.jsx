@@ -15,54 +15,7 @@ import {
   MoveRight,
 } from "lucide-react";
 
-const doctors = [
-  {
-    id: 1,
-    name: "Dr. James Wilson",
-    specialty: "Cardiologist",
-    experience: "12 Years Experience",
-    rating: 4.9,
-    reviews: 128,
-    fee: 1200,
-    image: "/Smiling Doctor with Stethoscope.png",
-    available: true,
-  },
-  {
-    id: 2,
-    name: "Dr. Sarah Mitchell",
-    specialty: "Neurologist",
-    experience: "10 Years Experience",
-    rating: 4.8,
-    reviews: 96,
-    fee: 1500,
-    image: "/Smiling Doctor with Stethoscope 2.png",
-    available: true,
-  },
-  {
-    id: 3,
-    name: "Dr. Michael Anderson",
-    specialty: "Dermatologist",
-    experience: "15 Years Experience",
-    rating: 4.9,
-    reviews: 214,
-    fee: 1000,
-    image: "/Smiling Doctor with Stethoscope 3.png",
-    available: false,
-  },
-  {
-    id: 4,
-    name: "Dr. Emily Parker",
-    specialty: "Pediatrician",
-    experience: "8 Years Experience",
-    rating: 4.7,
-    reviews: 87,
-    fee: 900,
-    image: "/Smiling Doctor with Stethoscope 4.png",
-    available: true,
-  },
-];
-
-export default function FeaturedDoctors() {
+export default function FeaturedDoctors({ doctors = [] }) {
   return (
     <section className="mx-auto max-w-[1440px] px-5 py-24 md:px-10 lg:px-16">
 
@@ -101,6 +54,11 @@ export default function FeaturedDoctors() {
       </div>
 
       {/* Doctor Cards */}
+      {doctors.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-400">
+          Verified doctors will be featured here once they are approved on HealthFind.
+        </p>
+      ) : null}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
 
         {doctors.map((doctor, index) => (
@@ -120,13 +78,19 @@ export default function FeaturedDoctors() {
             {/* Doctor Image */}
             <div className="relative mx-3 mt-3 h-[250px] overflow-hidden rounded-[20px] bg-gradient-to-br from-[#E7F1FF] to-[#D5E8FF]">
 
-              <Image
-                src={doctor.image}
-                alt={doctor.name}
-                fill
-                sizes="(max-width: 768px) 100vw, 25vw"
-                className="object-contain object-bottom p-2 transition-transform duration-700 group-hover:scale-105"
-              />
+              {doctor.image ? (
+                <Image
+                  src={doctor.image}
+                  alt={doctor.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 25vw"
+                  className="object-contain object-bottom p-2 transition-transform duration-700 group-hover:scale-105"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-6xl font-bold text-[#123EAD]">
+                  {doctor.name.replace(/^Dr\.\s*/i, "").split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join("")}
+                </div>
+              )}
 
               {/* Verified Badge */}
               <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-white/70 bg-white/90 px-3 py-1.5 text-[10px] font-bold text-[#123EAD] shadow-sm backdrop-blur-md">
@@ -158,19 +122,23 @@ export default function FeaturedDoctors() {
                   {doctor.specialty}
                 </span>
 
-                <div className="flex items-center gap-1 text-xs font-bold text-slate-700">
-                  <Star
-                    size={14}
-                    fill="#FBBF24"
-                    className="text-amber-400"
-                  />
+                {doctor.rating ? (
+                  <div className="flex items-center gap-1 text-xs font-bold text-slate-700">
+                    <Star
+                      size={14}
+                      fill="#FBBF24"
+                      className="text-amber-400"
+                    />
 
-                  {doctor.rating}
+                    {doctor.rating}
 
-                  <span className="font-normal text-slate-400">
-                    ({doctor.reviews})
-                  </span>
-                </div>
+                    <span className="font-normal text-slate-400">
+                      ({doctor.reviews})
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-xs text-slate-400">No ratings yet</span>
+                )}
 
               </div>
 
@@ -195,7 +163,7 @@ export default function FeaturedDoctors() {
                   </p>
 
                   <p className="mt-1 text-lg font-bold text-[#102A56]">
-                    ৳{doctor.fee}
+                    {doctor.fee ? `৳${doctor.fee}` : "—"}
                   </p>
                 </div>
 

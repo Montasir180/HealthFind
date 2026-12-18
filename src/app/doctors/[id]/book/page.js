@@ -1,7 +1,9 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { doctors } from "@/lib/doctors";
 import BookingForm from "@/components/doctors/BookingForm";
+import { getApprovedDoctor, getBookableDates } from "@/lib/public-doctors";
+import { auth } from "@/lib/auth";
 
 export const metadata = {
   title: "Book Appointment | HealthFind",
@@ -11,20 +13,27 @@ async function BookAppointment({ params, searchParams }) {
   const { id } = await params;
   const query = await searchParams;
 
-  const doctor = doctors.find((item) => item.id === id);
+  const doctor = await getApprovedDoctor(id);
 
   if (!doctor) {
     notFound();
   }
 
-  const selectedDay = query.day || doctor.availableDays[0];
-  const selectedSlot = query.slot || "";
+  const dates = await getBookableDates(id);
+
+  const session = await auth.api.getSession({ headers: await headers() });
+  const patient =
+    session && session.user.role === "patient"
+      ? { name: session.user.name, email: session.user.email }
+      : null;
 
   return (
     <BookingForm
       doctor={doctor}
-      selectedDay={selectedDay}
-      selectedSlot={selectedSlot}
+      dates={dates}
+      patient={patient}
+      initialDate={query.date || ""}
+      initialSlot={query.slot || ""}
     />
   );
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import DashboardSidebar from "./DashboardSidebar";
 import DashboardHeader from "./DashboardHeader";
 
-export default function DashboardShell({ children, user, role }) {
+export default function DashboardShell({ children, user, role, operatorType }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -12,6 +12,7 @@ export default function DashboardShell({ children, user, role }) {
 
       <DashboardSidebar
         role={role}
+        operatorType={operatorType}
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
       />
@@ -20,6 +21,8 @@ export default function DashboardShell({ children, user, role }) {
 
         <DashboardHeader
           user={user}
+          role={role}
+          operatorType={operatorType}
           setSidebarOpen={setSidebarOpen}
         />
 

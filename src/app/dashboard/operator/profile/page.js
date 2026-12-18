@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import DoctorImageUpload from "@/components/dashboard/DoctorImageUpload";
 
 export default function OperatorProfilePage() {
   const [profile, setProfile] = useState(null);
@@ -22,6 +23,7 @@ export default function OperatorProfilePage() {
     qualification: "",
     experience: "",
     hospitalName: "",
+    consultationFee: "",
     address: "",
     phone: "",
   });
@@ -53,6 +55,7 @@ export default function OperatorProfilePage() {
           qualification: p.qualification || "",
           experience: p.experience ?? "",
           hospitalName: p.hospitalName || "",
+          consultationFee: p.consultationFee ?? "",
           address: p.address || "",
           phone: p.phone || "",
         });
@@ -88,6 +91,7 @@ export default function OperatorProfilePage() {
               qualification: form.qualification,
               experience: Number(form.experience),
               hospitalName: form.hospitalName,
+              consultationFee: form.consultationFee === "" ? 0 : Number(form.consultationFee),
             }
           : {
               address: form.address,
@@ -163,8 +167,11 @@ export default function OperatorProfilePage() {
       {/* Profile overview */}
       <section className="flex flex-col gap-5 rounded-3xl bg-gradient-to-r from-[#102A56] to-[#123EAD] p-7 text-white sm:flex-row sm:items-center">
 
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15">
-          {operatorType === "doctor" ? (
+        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-white/15">
+          {operatorType === "doctor" && profile.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={profile.imageUrl} alt={profile.name || "Doctor"} className="h-full w-full object-cover" />
+          ) : operatorType === "doctor" ? (
             <Stethoscope size={32} />
           ) : (
             <Building2 size={32} />
@@ -192,6 +199,14 @@ export default function OperatorProfilePage() {
           {operatorType}
         </span>
       </section>
+
+      {/* Doctor Images (profile picture via ImgBB; license/certificates private) */}
+      {operatorType === "doctor" && (
+        <DoctorImageUpload
+          profile={profile}
+          onUpdate={(partial) => setProfile((prev) => ({ ...prev, ...partial }))}
+        />
+      )}
 
       {/* Profile Form */}
       <section className="rounded-3xl border border-slate-100 bg-white p-6 shadow-sm sm:p-8">
@@ -272,6 +287,24 @@ export default function OperatorProfilePage() {
                   className={inputClass}
                   placeholder="Hospital name"
                 />
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Consultation Fee (৳)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  name="consultationFee"
+                  value={form.consultationFee}
+                  onChange={handleChange}
+                  className={inputClass}
+                  placeholder="0"
+                />
+                <p className="mt-1 text-xs text-slate-400">
+                  Shown on your public profile. Leave 0 if patients pay at the chamber.
+                </p>
               </div>
 
               <div className="sm:col-span-2">

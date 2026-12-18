@@ -49,6 +49,14 @@ export async function GET() {
       profile: {
         ...profile,
         _id: profile._id.toString(),
+        // ImgBB delete URLs are server-only credentials for deletion;
+        // never send them to the browser.
+        imageDeleteUrl: undefined,
+        clinicImages: (profile.clinicImages || []).map((img) => ({
+          url: img.url,
+          name: img.name || "",
+          uploadedAt: img.uploadedAt || null,
+        })),
       },
     });
   } catch (error) {
@@ -96,6 +104,9 @@ export async function PATCH(request) {
             "qualification",
             "experience",
             "hospitalName",
+            "consultationFee",
+            "about",
+            "location",
           ]
         : [
             "address",
@@ -125,6 +136,18 @@ export async function PATCH(request) {
     ) {
       return NextResponse.json(
         { success: false, message: "Invalid experience value" },
+        { status: 400 }
+      );
+    }
+
+    if (
+      updates.consultationFee !== undefined &&
+      (typeof updates.consultationFee !== "number" ||
+        updates.consultationFee < 0 ||
+        updates.consultationFee > 100000)
+    ) {
+      return NextResponse.json(
+        { success: false, message: "Invalid consultation fee" },
         { status: 400 }
       );
     }

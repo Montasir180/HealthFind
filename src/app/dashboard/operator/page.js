@@ -12,6 +12,8 @@ import Link from "next/link";
 import StatCard from "@/components/dashboard/StatCard";
 import { requireRole } from "@/lib/auth-guard";
 import { getDatabase } from "@/lib/db";
+import { enrichAppointments } from "@/lib/appointments";
+import StatusBadge from "@/components/dashboard/StatusBadge";
 
 export const instant = false;
 
@@ -30,6 +32,8 @@ export default async function OperatorDashboard() {
   const profile = await db.collection(profileCollection).findOne({
     userId,
   });
+
+  let todaySchedule = [];
 
   // Default statistics
   let statistics = {
@@ -92,6 +96,13 @@ export default async function OperatorDashboard() {
       completedAppointments,
       totalPatients: patients.length,
     };
+
+    const todayRaw = await appointments
+      .find({ ...appointmentFilter, appointmentDate: { $gte: today, $lt: tomorrow } })
+      .sort({ "slot.startTime": 1 })
+      .limit(10)
+      .toArray();
+    todaySchedule = await enrichAppointments(todayRaw);
   }
 
   const statCards = [
@@ -177,6 +188,33 @@ export default async function OperatorDashboard() {
         <p className="mt-1 text-sm text-slate-500">
           Appointments scheduled for today.
         </p>
+      </section>
+
+      {/* Today's Schedule */}
+      <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-[#102A56]">Today&apos;s Schedule</h2>
+          <Link href="/dashboard/operator/appointments" className="text-sm font-semibold text-blue-600">
+            View All
+          </Link>
+        </div>
+        {todaySchedule.length === 0 ? (
+          <p className="mt-4 text-sm text-slate-400">No appointments scheduled for today.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-slate-50">
+            {todaySchedule.map((appointment) => (
+              <li key={appointment._id.toString()} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div>
+                  <p className="font-semibold text-slate-800">
+                    {appointment.slot?.startTime || "—"} · {operatorType === "doctor" ? appointment.patientName || "Patient" : appointment.doctorName || "Doctor"}
+                  </p>
+                  {appointment.reason && <p className="text-sm text-slate-400">{appointment.reason}</p>}
+                </div>
+                <StatusBadge status={appointment.status} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* Quick Actions */}

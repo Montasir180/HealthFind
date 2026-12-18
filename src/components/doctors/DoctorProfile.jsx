@@ -18,7 +18,7 @@ import {
 
 export default function DoctorProfile({ doctor }) {
   const [selectedDay, setSelectedDay] = useState(
-    doctor.availableDays[0]
+    doctor.availableDays[0] || ""
   );
 
   const [selectedSlot, setSelectedSlot] = useState("");
@@ -56,19 +56,25 @@ export default function DoctorProfile({ doctor }) {
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
               <div className="flex flex-col gap-6 sm:flex-row">
                 <div className="relative h-44 w-44 shrink-0 overflow-hidden rounded-2xl bg-[#E0F2FE]">
-                  <Image
-                    src={doctor.image}
-                    alt={doctor.name}
-                    fill
-                    sizes="176px"
-                    className="object-cover"
-                  />
+                  {doctor.image ? (
+                    <Image
+                      src={doctor.image}
+                      alt={doctor.name}
+                      fill
+                      sizes="176px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-4xl font-bold text-[#123EAD]">
+                      {doctor.name.replace(/^Dr\.\s*/i, "").split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join("")}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex-1">
                   <div className="mb-3 inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-[#123EAD]">
                     <BadgeCheck size={14} />
-                    Sample Profile
+                    Verified Doctor
                   </div>
 
                   <h2 className="text-2xl font-bold text-[#102A56] md:text-3xl">
@@ -80,13 +86,17 @@ export default function DoctorProfile({ doctor }) {
                   </p>
 
                   <div className="mt-4 flex flex-wrap gap-4 text-sm text-slate-500">
-                    <span className="flex items-center gap-2">
-                      <Star
-                        size={17}
-                        className="fill-amber-400 text-amber-400"
-                      />
-                      {doctor.rating} ({doctor.reviews} reviews)
-                    </span>
+                    {doctor.rating ? (
+                      <span className="flex items-center gap-2">
+                        <Star
+                          size={17}
+                          className="fill-amber-400 text-amber-400"
+                        />
+                        {doctor.rating} ({doctor.reviews} reviews)
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">No ratings yet</span>
+                    )}
 
                     <span className="flex items-center gap-2">
                       <BriefcaseMedical size={17} />
@@ -168,7 +178,7 @@ export default function DoctorProfile({ doctor }) {
               </p>
 
               <h2 className="mt-1 text-3xl font-bold text-[#123EAD]">
-                ৳{doctor.fee}
+                {doctor.fee ? `৳${doctor.fee}` : "—"}
               </h2>
 
               <p className="mt-1 text-xs text-slate-400">
@@ -211,7 +221,7 @@ export default function DoctorProfile({ doctor }) {
               </h3>
 
               <div className="mt-4 grid grid-cols-2 gap-2">
-                {doctor.slots.map((slot) => (
+                {(doctor.slotsByDay?.[selectedDay] || []).map((slot) => (
                   <button
                     key={slot}
                     onClick={() => setSelectedSlot(slot)}
@@ -231,7 +241,7 @@ export default function DoctorProfile({ doctor }) {
             <Link
               href={
                 selectedSlot
-                  ? `/doctors/${doctor.id}/book?day=${encodeURIComponent(selectedDay)}&slot=${encodeURIComponent(selectedSlot)}`
+                  ? `/doctors/${doctor.id}/book?date=${encodeURIComponent(doctor.nextDateByDay?.[selectedDay] || "")}&slot=${encodeURIComponent(selectedSlot)}`
                   : "#"
               }
               onClick={(event) => {

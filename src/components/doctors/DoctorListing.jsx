@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import {
@@ -11,106 +11,15 @@ import {
 } from "lucide-react";
 import DoctorCard from "./DoctorCard";
 
-const doctors = [
-  {
-    id: 1,
-    name: "Dr. Sarah Ahmed",
-    specialty: "Cardiologist",
-    department: "Cardiology",
-    location: "Dhaka",
-    experience: 12,
-    fee: 1200,
-    rating: 4.9,
-    reviews: 124,
-    image: "/Smiling Doctor with Stethoscope.png",
-    available: true,
-  },
-  {
-    id: 2,
-    name: "Dr. Rahman Khan",
-    specialty: "Neurologist",
-    department: "Neurology",
-    location: "Chittagong",
-    experience: 10,
-    fee: 1000,
-    rating: 4.8,
-    reviews: 98,
-    image: "/Smiling Doctor with Stethoscope 2.png",
-    available: true,
-  },
-  {
-    id: 3,
-    name: "Dr. Nusrat Jahan",
-    specialty: "Pediatrician",
-    department: "Pediatrics",
-    location: "Dhaka",
-    experience: 8,
-    fee: 800,
-    rating: 4.7,
-    reviews: 86,
-    image: "/Smiling Doctor with Stethoscope 3.png",
-    available: false,
-  },
-  {
-    id: 4,
-    name: "Dr. Mahmud Hasan",
-    specialty: "Orthopedic Surgeon",
-    department: "Orthopedics",
-    location: "Sylhet",
-    experience: 15,
-    fee: 1500,
-    rating: 4.9,
-    reviews: 156,
-    image: "/Smiling Doctor with Stethoscope 4.png",
-    available: true,
-  },
-  {
-    id: 5,
-    name: "Dr. Ayesha Karim",
-    specialty: "Cardiologist",
-    department: "Cardiology",
-    location: "Dhaka",
-    experience: 9,
-    fee: 900,
-    rating: 4.6,
-    reviews: 75,
-    image: "/Smiling Doctor with Stethoscope.png",
-    available: true,
-  },
-  {
-    id: 6,
-    name: "Dr. Imran Hossain",
-    specialty: "Neurologist",
-    department: "Neurology",
-    location: "Rajshahi",
-    experience: 11,
-    fee: 1100,
-    rating: 4.8,
-    reviews: 112,
-    image: "/Smiling Doctor with Stethoscope 2.png",
-    available: true,
-  },
-];
-
-const departments = [
-  "All Departments",
-  "Cardiology",
-  "Neurology",
-  "Pediatrics",
-  "Orthopedics",
-  "Ophthalmology",
-  "General Medicine",
-];
-
-const locations = [
-  "All Locations",
-  "Dhaka",
-  "Chittagong",
-  "Sylhet",
-  "Rajshahi",
-];
-
-export default function DoctorListing() {
+export default function DoctorListing({ doctors = [] }) {
+  const departments = useMemo(
+    () => ["All Departments", ...new Set(doctors.map((d) => d.department).filter(Boolean))],
+    [doctors]
+  );
+  const locations = useMemo(
+    () => ["All Locations", ...new Set(doctors.map((d) => d.location).filter(Boolean))],
+    [doctors]
+  );
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("All Departments");
   const [location, setLocation] = useState("All Locations");
@@ -150,7 +59,7 @@ export default function DoctorListing() {
     });
 
     if (sort === "rating") {
-      result.sort((a, b) => b.rating - a.rating);
+      result.sort((a, b) => (b.rating || 0) - (a.rating || 0));
     } else if (sort === "experience") {
       result.sort((a, b) => b.experience - a.experience);
     } else if (sort === "fee-low") {
@@ -160,7 +69,7 @@ export default function DoctorListing() {
     }
 
     return result;
-  }, [search, department, location, minFee, maxFee, sort]);
+  }, [doctors, search, department, location, minFee, maxFee, sort]);
 
   const totalPages = Math.ceil(filteredDoctors.length / doctorsPerPage);
 
@@ -307,7 +216,7 @@ export default function DoctorListing() {
             {/* Consultation Fee */}
             <div>
               <label className="mb-3 block text-sm font-semibold text-slate-700">
-                Consultation Fee (৳)
+                Consultation Fee (à§³)
               </label>
 
               <div className="grid grid-cols-2 gap-3">

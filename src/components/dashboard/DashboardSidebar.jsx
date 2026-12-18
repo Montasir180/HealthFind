@@ -20,6 +20,7 @@ import {
   ClipboardList,
   X,
   HeartPulse,
+  Home,
 } from "lucide-react";
 
 const navigation = {
@@ -28,19 +29,35 @@ const navigation = {
     { label: "My Appointments", href: "/dashboard/patient/appointments", icon: CalendarDays },
     { label: "Find Doctors", href: "/doctors", icon: Stethoscope },
     { label: "Medical History", href: "/dashboard/patient/medical-history", icon: FileText },
-    { label: "Payment History", href: "/dashboard/patient/payments", icon: CreditCard },
+    { label: "Prescriptions", href: "/dashboard/patient/prescriptions", icon: ClipboardList },
+    { label: "Favorite Doctors", href: "/dashboard/patient/favorites", icon: HeartPulse },
     { label: "My Profile", href: "/dashboard/patient/profile", icon: UserRound },
+    { label: "Settings", href: "/dashboard/patient/settings", icon: Settings },
+    { label: "Back to Home", href: "/", icon: Home },
   ],
 
-  operator: [
+  doctor: [
     { label: "Overview", href: "/dashboard/operator", icon: LayoutDashboard },
     { label: "Appointments", href: "/dashboard/operator/appointments", icon: CalendarDays },
-    { label: "Patient Queue", href: "/dashboard/operator/patients", icon: Users },
+    { label: "Patient Queue", href: "/dashboard/operator/patient-queue", icon: Users },
+    { label: "Patients", href: "/dashboard/operator/patients", icon: UserRound },
     { label: "Availability", href: "/dashboard/operator/availability", icon: Clock },
     { label: "Prescriptions", href: "/dashboard/operator/prescriptions", icon: FileText },
     { label: "Earnings", href: "/dashboard/operator/earnings", icon: CreditCard },
     { label: "Analytics", href: "/dashboard/operator/analytics", icon: BarChart3 },
     { label: "Profile", href: "/dashboard/operator/profile", icon: UserRound },
+    { label: "Back to Home", href: "/", icon: Home },
+  ],
+
+  clinic: [
+    { label: "Overview", href: "/dashboard/operator", icon: LayoutDashboard },
+    { label: "Doctors", href: "/dashboard/operator/doctors", icon: Stethoscope },
+    { label: "Appointments", href: "/dashboard/operator/appointments", icon: CalendarDays },
+    { label: "Patients", href: "/dashboard/operator/patients", icon: Users },
+    { label: "Departments", href: "/dashboard/operator/departments", icon: Building2 },
+    { label: "Analytics", href: "/dashboard/operator/analytics", icon: BarChart3 },
+    { label: "Profile", href: "/dashboard/operator/profile", icon: UserRound },
+    { label: "Back to Home", href: "/", icon: Home },
   ],
 
   admin: [
@@ -50,26 +67,40 @@ const navigation = {
     { label: "Clinics", href: "/dashboard/admin/clinics", icon: Building2 },
     { label: "Verifications", href: "/dashboard/admin/verifications", icon: ShieldCheck },
     { label: "Appointments", href: "/dashboard/admin/appointments", icon: CalendarDays },
+    { label: "Departments", href: "/dashboard/admin/departments", icon: ClipboardList },
+    { label: "Reviews", href: "/dashboard/admin/reviews", icon: FileText },
     { label: "Transactions", href: "/dashboard/admin/transactions", icon: CreditCard },
     { label: "Analytics", href: "/dashboard/admin/analytics", icon: BarChart3 },
     { label: "Settings", href: "/dashboard/admin/settings", icon: Settings },
+    { label: "Back to Home", href: "/", icon: Home },
   ],
 };
 
 const roleNames = {
   patient: "Patient Portal",
+  doctor: "Doctor Portal",
+  clinic: "Clinic Portal",
   operator: "Operator Portal",
   admin: "Administration",
 };
 
 export default function DashboardSidebar({
   role,
+  operatorType,
   sidebarOpen,
   setSidebarOpen,
 }) {
   const pathname = usePathname();
 
-  const items = navigation[role] || navigation.patient;
+  const navKey =
+    role === "operator"
+      ? operatorType === "clinic"
+        ? "clinic"
+        : "doctor"
+      : role;
+
+  const items = navigation[navKey] || navigation.patient;
+  const portalName = roleNames[navKey] || roleNames[role];
 
   return (
     <>
@@ -128,7 +159,7 @@ export default function DashboardSidebar({
 
             <div>
               <p className="text-sm font-bold text-[#102A56]">
-                {roleNames[role]}
+                {portalName}
               </p>
 
               <p className="text-xs text-slate-500">
@@ -177,25 +208,6 @@ export default function DashboardSidebar({
           </div>
 
         </nav>
-
-        {/* Bottom */}
-        <div className="border-t border-slate-100 p-5">
-
-          <div className="rounded-2xl bg-[#102A56] p-4 text-white">
-
-            <ShieldCheck size={23} />
-
-            <p className="mt-3 text-sm font-bold">
-              Your Health Matters
-            </p>
-
-            <p className="mt-1 text-xs leading-5 text-blue-100/70">
-              HealthFind helps make healthcare easier and accessible.
-            </p>
-
-          </div>
-
-        </div>
 
       </aside>
 

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import {
   ArrowRight,
@@ -17,8 +17,14 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPath } from "@/lib/dashboard";
 
-export default function SignInPage() {
+function SignInForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirectParam = searchParams.get("redirect");
+  const safeRedirect =
+    redirectParam && redirectParam.startsWith("/doctors/") && !redirectParam.startsWith("//")
+      ? redirectParam
+      : null;
 
   const [formData, setFormData] = useState({
     email: "",
@@ -64,7 +70,7 @@ export default function SignInPage() {
 
       const dashboard = getDashboardPath(session.user.role);
 
-      router.replace(dashboard);
+      router.replace(safeRedirect && session.user.role === "patient" ? safeRedirect : dashboard);
       router.refresh();
     } catch (err) {
       setError("Something went wrong. Please try again.");
@@ -264,5 +270,19 @@ export default function SignInPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4">
+          <p className="text-sm text-slate-400">Loading sign in...</p>
+        </main>
+      }
+    >
+      <SignInForm />
+    </Suspense>
   );
 }

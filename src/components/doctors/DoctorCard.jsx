@@ -15,13 +15,19 @@ export default function DoctorCard({ doctor }) {
       <div className="flex gap-4">
         {/* Doctor Image */}
         <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-[#E0F2FE]">
-          <Image
-            src={doctor.image}
-            alt={doctor.name}
-            fill
-            sizes="112px"
-            className="object-cover"
-          />
+          {doctor.image ? (
+            <Image
+              src={doctor.image}
+              alt={doctor.name}
+              fill
+              sizes="112px"
+              className="object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-[#123EAD]">
+              {doctor.name.replace(/^Dr\.\s*/i, "").split(/\s+/).slice(0, 2).map((p) => p.charAt(0)).join("")}
+            </div>
+          )}
         </div>
 
         {/* Doctor Information */}
@@ -38,15 +44,19 @@ export default function DoctorCard({ doctor }) {
             {doctor.specialty}
           </p>
 
-          <div className="mt-3 flex items-center gap-1 text-sm">
-            <Star size={15} className="fill-amber-400 text-amber-400" />
-            <span className="font-semibold text-slate-800">
-              {doctor.rating}
-            </span>
-            <span className="text-slate-400">
-              ({doctor.reviews} reviews)
-            </span>
-          </div>
+          {doctor.rating ? (
+            <div className="mt-3 flex items-center gap-1 text-sm">
+              <Star size={15} className="fill-amber-400 text-amber-400" />
+              <span className="font-semibold text-slate-800">
+                {doctor.rating}
+              </span>
+              <span className="text-slate-400">
+                ({doctor.reviews} reviews)
+              </span>
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-slate-400">No ratings yet</p>
+          )}
         </div>
       </div>
 
@@ -68,7 +78,7 @@ export default function DoctorCard({ doctor }) {
         <div>
           <p className="text-xs text-slate-400">Consultation Fee</p>
           <p className="mt-1 text-xl font-bold text-[#102A56]">
-            ৳{doctor.fee}
+            {doctor.fee ? `৳${doctor.fee}` : "—"}
           </p>
         </div>
 
