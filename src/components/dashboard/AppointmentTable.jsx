@@ -24,7 +24,8 @@ export default function AppointmentTable({ appointments, actor = null, showPatie
             {showPatient && <th className="px-5 py-3 font-semibold">Patient</th>}
             <th className="px-5 py-3 font-semibold">Time</th>
             <th className="px-5 py-3 font-semibold">Fee</th>
-            <th className="px-5 py-3 font-semibold">Status</th>
+            <th className="px-5 py-3 font-semibold">Appointment Status</th>
+            <th className="px-5 py-3 font-semibold">Payment</th>
             {actor && <th className="px-5 py-3 font-semibold">Actions</th>}
           </tr>
         </thead>
@@ -53,7 +54,18 @@ export default function AppointmentTable({ appointments, actor = null, showPatie
                 {appointment.consultationFee ? `৳${appointment.consultationFee}` : "—"}
               </td>
               <td className="px-5 py-4">
-                <StatusBadge status={appointment.status} />
+                <StatusBadge status={appointment.appointmentStatus || appointment.status} />
+              </td>
+              <td className="px-5 py-4">
+                <span
+                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${
+                    appointment.paymentStatus === "paid"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-amber-50 text-amber-700"
+                  }`}
+                >
+                  {appointment.paymentStatus === "paid" ? "PAID" : "UNPAID"}
+                </span>
               </td>
               {actor && (
                 <td className="px-5 py-4">

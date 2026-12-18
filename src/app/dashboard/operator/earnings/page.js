@@ -19,10 +19,15 @@ export default async function DoctorEarningsPage() {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-  const [completed, completedThisMonth, pendingPayments] = await Promise.all([
-    appointments.countDocuments({ ...filter, status: "completed" }),
-    appointments.countDocuments({ ...filter, status: "completed", appointmentDate: { $gte: monthStart } }),
-    appointments.countDocuments({ ...filter, status: "completed", paymentStatus: { $ne: "paid" } }),
+  const [completed, completedThisMonth, pendingPayments, paidAppointments] = await Promise.all([
+    appointments.countDocuments({ ...filter, status: { $in: ["finished", "completed"] } }),
+    appointments.countDocuments({
+      ...filter,
+      status: { $in: ["finished", "completed"] },
+      appointmentDate: { $gte: monthStart },
+    }),
+    appointments.countDocuments({ ...filter, status: "confirmed", paymentStatus: "unpaid" }),
+    appointments.countDocuments({ ...filter, paymentStatus: "paid" }),
   ]);
 
   return (
@@ -32,19 +37,19 @@ export default async function DoctorEarningsPage() {
         <p className="mt-1 text-sm text-slate-400">Consultation activity from your appointments.</p>
       </div>
 
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-800">
-        <p className="flex items-center gap-2 font-bold"><CreditCard size={18} /> Payments are not enabled yet</p>
+      <div className="rounded-2xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-800">
+        <p className="flex items-center gap-2 font-bold"><CreditCard size={18} /> Stripe Checkout is enabled</p>
         <p className="mt-1">
-          HealthFind has not launched online payments (SSLCommerz integration is planned last). No earnings or
-          transactions are shown because no payment records exist — the counts below are completed consultations,
-          not money received.
+          Payment status is confirmed by Stripe webhooks. These figures are appointment counts only; no commission,
+          payout, or earnings amounts are calculated.
         </p>
       </div>
 
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard title="Completed Consultations" value={String(completed)} description="All time" icon={CheckCircle2} color="green" />
-        <StatCard title="Completed This Month" value={String(completedThisMonth)} description="Current month" icon={CalendarDays} color="blue" />
-        <StatCard title="Awaiting Payment" value={String(pendingPayments)} description="Completed but unpaid (offline)" icon={Clock} color="orange" />
+      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard title="Finished Consultations" value={String(completed)} description="All time" icon={CheckCircle2} color="green" />
+        <StatCard title="Finished This Month" value={String(completedThisMonth)} description="Current month" icon={CalendarDays} color="blue" />
+        <StatCard title="Paid Appointments" value={String(paidAppointments)} description="Confirmed by Stripe" icon={CreditCard} color="green" />
+        <StatCard title="Awaiting Payment" value={String(pendingPayments)} description="Confirmed appointments" icon={Clock} color="orange" />
       </section>
     </div>
   );

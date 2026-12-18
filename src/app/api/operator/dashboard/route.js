@@ -96,7 +96,7 @@ export async function GET() {
 
       appointments.countDocuments({
         ...appointmentFilter,
-        status: "completed",
+        status: { $in: ["finished", "completed"] },
       }),
 
       appointments.distinct("patientId", appointmentFilter),

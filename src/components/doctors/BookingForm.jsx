@@ -294,8 +294,8 @@ export default function BookingForm({ doctor, dates = [], patient, initialDate =
                 Payment
               </div>
               <p className="mt-2 text-xs leading-5 text-slate-500">
-                Online payment is not enabled yet. Pay the consultation fee at the chamber after your
-                appointment is confirmed.
+                Your appointment starts as pending. Once the doctor confirms it, you can pay securely online
+                from your appointments dashboard.
               </p>
             </div>
           </aside>

@@ -32,7 +32,7 @@ async function AppointmentsInner({ searchParams }) {
   const completedRows = await db
     .collection("appointments")
     .aggregate([
-      { $match: { patientId: session.user.id, status: "completed" } },
+      { $match: { patientId: session.user.id, status: { $in: ["finished", "completed"] } } },
       { $group: { _id: "$doctorId" } },
     ])
     .toArray();

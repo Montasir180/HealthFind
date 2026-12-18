@@ -19,7 +19,7 @@ export async function GET() {
         db.collection("doctors").countDocuments({ verificationStatus: "pending" }),
         db.collection("clinics").countDocuments({ verificationStatus: "pending" }),
         db.collection("appointments").countDocuments({}),
-        db.collection("appointments").countDocuments({ status: "completed" }),
+        db.collection("appointments").countDocuments({ status: { $in: ["finished", "completed"] } }),
         db.collection("appointments").countDocuments({ status: "cancelled" }),
         appointmentsByMonth({}, 6),
         appointmentsByStatus({}),
@@ -48,7 +48,7 @@ export async function GET() {
       },
       appointmentsByMonth: apptByMonth,
       appointmentsByStatus: apptByStatus,
-      paymentsEnabled: false,
+      paymentsEnabled: true,
     });
   } catch (error) {
     console.error("Admin analytics error:", error);

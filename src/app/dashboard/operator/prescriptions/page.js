@@ -25,7 +25,7 @@ export default async function DoctorPrescriptionsPage() {
   const [appointmentsRaw, prescriptions] = await Promise.all([
     db
       .collection("appointments")
-      .find({ doctorId: session.user.id, status: { $in: ["confirmed", "completed"] } })
+      .find({ doctorId: session.user.id, status: { $in: ["confirmed", "finished", "completed"] } })
       .sort({ appointmentDate: -1 })
       .limit(100)
       .toArray(),

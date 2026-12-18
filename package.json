@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "stripe:listen": "stripe listen --forward-to localhost:3000/api/payments/webhook",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -18,7 +19,8 @@
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sonner": "^2.0.8"
+    "sonner": "^2.0.8",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

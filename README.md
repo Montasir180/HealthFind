@@ -10,9 +10,9 @@ JavaScript, Tailwind CSS, MongoDB (native driver), and Better Auth.
 | Role | Dashboard | Highlights |
 | --- | --- | --- |
 | Patient | `/dashboard/patient` | Appointments (search/filter/cancel), medical history, prescriptions, favorite doctors, profile, settings |
-| Doctor (operator) | `/dashboard/operator` | Appointment requests (accept/reject/complete), patient queue, weekly availability, prescriptions, earnings (activity counts until payments launch), analytics |
+| Doctor (operator) | `/dashboard/operator` | Appointment requests (accept/reject/finish), patient queue, weekly availability, prescriptions, earnings activity counts, analytics |
 | Clinic (operator) | `/dashboard/operator` | Associated doctors, clinic appointments, patients, departments, analytics |
-| Admin | `/dashboard/admin` | Users, doctor/clinic verification, appointments, departments, reviews moderation, transactions (placeholder until payments), analytics, settings + audit trail |
+| Admin | `/dashboard/admin` | Users, doctor/clinic verification, appointments, departments, reviews moderation, payment status, analytics, settings + audit trail |
 
 `/dashboard/doctor` and `/dashboard/clinic` redirect to the operator dashboard,
 which renders the doctor- or clinic-specific experience based on the signed-in
@@ -40,9 +40,20 @@ MONGODB_URI=
 MONGODB_DB=
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+For local development, install the Stripe CLI, run `npm run dev`, then run
+`npm run stripe:listen` in another terminal. Copy the signing secret printed by
+the CLI into `STRIPE_WEBHOOK_SECRET` in `.env.local` and restart the app.
+Stripe cannot deliver webhooks directly to a localhost URL.
+
+For production, configure the public `/api/payments/webhook` URL in Stripe and
+subscribe to `checkout.session.completed`,
+`checkout.session.async_payment_succeeded`, and `checkout.session.expired`.
+Use that endpoint's signing secret as `STRIPE_WEBHOOK_SECRET`.
 
 ## Scripts
 
@@ -60,9 +71,10 @@ npm run lint    # ESLint
 - API route handlers: `src/app/api/**/route.js` — never mixed with pages in
   the same segment. Responses follow `{ success, data?, message? }`.
 - Authorization is always server-side from the Better Auth session; client
-  payloads are never trusted for role, user ID, or ownership. Appointment
-  status changes follow a validated transition table; slot reservations are
-  released on cancel/reject. Sensitive admin actions write to `auditLogs`;
+  payloads are never trusted for role, user ID, ownership, or payment status.
+  Appointment and payment states are stored separately. Appointment status
+  changes follow a validated transition table; slot reservations are released
+  on cancel/reject. Sensitive admin actions write to `auditLogs`;
   booking/verification/password events create in-app `notifications`.
 - Collections: `user`, `session`, `account`, `verification`, `doctors`,
   `clinics`, `clinicDoctors`, `patients`, `appointments`, `appointmentSlots`,
@@ -72,10 +84,11 @@ npm run lint    # ESLint
 
 ## Payments
 
-Online payments are **not yet enabled**. Earnings/transactions screens show
-real consultation counts with a clear "payments not enabled" notice and never
-display fabricated revenue. SSLCommerz integration for the Bangladesh market is
-planned as the final phase after all dashboards are complete.
+Patients can pay confirmed appointments through Stripe Checkout. The
+`STRIPE_WEBHOOK_SECRET`-verified webhook records payment state in the
+appointment document; success redirects do not mark payments as paid. Fees
+come from the persisted appointment, are charged in BDT, and no commission or
+payout amounts are calculated.
 
 ## Deployment
 

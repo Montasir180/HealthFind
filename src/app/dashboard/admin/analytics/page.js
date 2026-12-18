@@ -81,8 +81,8 @@ export default async function AdminAnalyticsPage() {
       </div>
 
       <p className="rounded-2xl border border-slate-100 bg-white p-5 text-sm text-slate-500 shadow-sm">
-        Revenue analytics will be added after payment integration (SSLCommerz) launches. No revenue figures are
-        shown because no payment records exist yet.
+        Stripe-confirmed payment status is recorded on appointments. This dashboard does not calculate revenue,
+        commissions, or payouts.
       </p>
     </div>
   );

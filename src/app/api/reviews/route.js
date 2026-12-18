@@ -55,10 +55,10 @@ export async function POST(request) {
     const completed = await db.collection("appointments").findOne({
       patientId: user.id,
       doctorId,
-      status: "completed",
+      status: { $in: ["finished", "completed"] },
     });
     if (!completed) {
-      return jsonError("You can only review a doctor after a completed appointment", 403);
+      return jsonError("You can only review a doctor after a finished appointment", 403);
     }
 
     const now = new Date();

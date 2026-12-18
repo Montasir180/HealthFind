@@ -5,10 +5,16 @@ import { getDatabase } from "@/lib/db";
 export const APPOINTMENT_STATUSES = [
   "pending",
   "confirmed",
+  "finished",
+  // Kept for historical appointments created before the status rename.
   "completed",
   "cancelled",
   "rejected",
 ];
+
+export function appointmentStatusOf(appointment) {
+  return appointment.appointmentStatus || appointment.status;
+}
 
 /**
  * Allowed status transitions and the actor role allowed to perform them.
@@ -16,7 +22,8 @@ export const APPOINTMENT_STATUSES = [
  */
 export const APPOINTMENT_TRANSITIONS = {
   pending: { confirmed: "doctor", rejected: "doctor", cancelled: "patient" },
-  confirmed: { completed: "doctor", cancelled: "patient", cancelledByDoctor: "doctor" },
+  confirmed: { finished: "doctor", cancelled: "patient", cancelledByDoctor: "doctor" },
+  finished: {},
   completed: {},
   cancelled: {},
   rejected: {},
@@ -103,10 +110,22 @@ function safeObjectId(value) {
 }
 
 export function serializeAppointment(appointment) {
+  const appointmentStatus = appointmentStatusOf(appointment);
+  const publicAppointment = { ...appointment };
+  const checkoutInProgress = Boolean(
+    publicAppointment.stripeCheckoutSessionId || publicAppointment.checkoutCreationToken
+  );
+  delete publicAppointment.stripeCheckoutSessionId;
+  delete publicAppointment.stripeCheckoutIdempotencyKey;
+  delete publicAppointment.stripePaymentIntentId;
+  delete publicAppointment.checkoutCreationToken;
+  delete publicAppointment.checkoutCreationExpiresAt;
   return {
-    ...appointment,
-    _id: appointment._id.toString(),
+    ...publicAppointment,
+    _id: publicAppointment._id.toString(),
+    appointmentStatus,
     appointmentDateKey: appointmentDateKeyOf(appointment),
+    checkoutInProgress,
   };
 }
 

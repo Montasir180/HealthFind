@@ -4,6 +4,7 @@ import { requireApiRole, jsonOk, jsonError } from "@/lib/api";
 import { getDatabase } from "@/lib/db";
 import {
   APPOINTMENT_TRANSITIONS,
+  appointmentStatusOf,
   releaseAppointmentSlot,
   serializeAppointment,
   todayKey,
@@ -12,10 +13,10 @@ import { createNotification } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 
 /**
- * PATCH /api/appointments/:id { status }
+ * PATCH /api/appointments/:id { appointmentStatus }
  * Server-validated status transitions:
  *  - patient (owner): pending|confirmed -> cancelled (upcoming only)
- *  - doctor (assigned): pending -> confirmed|rejected, confirmed -> completed|cancelled
+ *  - doctor (assigned): pending -> confirmed|rejected, confirmed -> finished|cancelled
  * Clinics and arbitrary clients cannot change statuses.
  */
 export async function PATCH(request, { params }) {
@@ -27,7 +28,7 @@ export async function PATCH(request, { params }) {
     if (!ObjectId.isValid(id)) return jsonError("Invalid appointment", 400);
 
     const body = await request.json().catch(() => ({}));
-    const toStatus = body.status;
+    const toStatus = body.appointmentStatus || body.status;
     if (!toStatus || typeof toStatus !== "string") {
       return jsonError("Target status is required", 400);
     }
@@ -42,23 +43,40 @@ export async function PATCH(request, { params }) {
     const isAssignedDoctor =
       user.role === "operator" &&
       user.operatorType === "doctor" &&
+      user.operatorStatus === "approved" &&
       appointment.doctorId === user.id;
 
     if (!isPatientOwner && !isAssignedDoctor) {
       return jsonError("Forbidden", 403);
     }
 
+    const fromStatus = appointmentStatusOf(appointment);
     const actor = isPatientOwner ? "patient" : "doctor";
-    const allowed = APPOINTMENT_TRANSITIONS[appointment.status] || {};
+    const allowed = APPOINTMENT_TRANSITIONS[fromStatus] || {};
     const doctorCancelsConfirmed =
       toStatus === "cancelled" &&
-      appointment.status === "confirmed" &&
+      fromStatus === "confirmed" &&
       isAssignedDoctor;
     if (allowed[toStatus] !== actor && !doctorCancelsConfirmed) {
       return jsonError(
-        `Cannot move appointment from ${appointment.status} to ${toStatus}`,
+        `Cannot move appointment from ${fromStatus} to ${toStatus}`,
         409
       );
+    }
+
+    if (toStatus === "finished" && appointment.paymentStatus !== "paid") {
+      return jsonError("Payment must be completed before finishing the appointment", 409);
+    }
+
+    if (toStatus === "cancelled" && appointment.paymentStatus === "paid") {
+      return jsonError("Paid appointments cannot be cancelled", 409);
+    }
+
+    if (
+      toStatus === "cancelled" &&
+      (appointment.checkoutCreationToken || appointment.stripeCheckoutSessionId)
+    ) {
+      return jsonError("An active payment session must expire before cancellation", 409);
     }
 
     if (toStatus === "cancelled" && isPatientOwner) {
@@ -73,16 +91,27 @@ export async function PATCH(request, { params }) {
     }
 
     const now = new Date();
-    await appointments.updateOne(
-      { _id: appointment._id },
+    const updatedResult = await appointments.updateOne(
+      {
+        _id: appointment._id,
+        status: appointment.status,
+        $or: [
+          { appointmentStatus: fromStatus },
+          { appointmentStatus: { $exists: false } },
+        ],
+      },
       {
         $set: {
+          appointmentStatus: toStatus,
           status: toStatus,
           updatedAt: now,
           [`statusHistory.${toStatus}At`]: now,
         },
       }
     );
+    if (updatedResult.matchedCount === 0) {
+      return jsonError("Appointment status changed. Refresh and try again.", 409);
+    }
 
     if (toStatus === "cancelled" || toStatus === "rejected") {
       await releaseAppointmentSlot(appointment);
@@ -101,7 +130,7 @@ export async function PATCH(request, { params }) {
       action: `appointment.${toStatus}`,
       targetType: "appointment",
       targetId: appointment._id,
-      details: { from: appointment.status },
+      details: { from: fromStatus },
     });
 
     const updated = await appointments.findOne({ _id: appointment._id });

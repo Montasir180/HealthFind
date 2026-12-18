@@ -83,7 +83,7 @@ export default async function OperatorDashboard() {
 
       appointments.countDocuments({
         ...appointmentFilter,
-        status: "completed",
+        status: { $in: ["finished", "completed"] },
       }),
 
       appointments.distinct("patientId", appointmentFilter),
@@ -128,9 +128,9 @@ export default async function OperatorDashboard() {
       color: "purple",
     },
     {
-      title: "Completed",
+      title: "Finished",
       value: statistics.completedAppointments.toString(),
-      description: "Completed appointments",
+      description: "Finished consultations",
       icon: Star,
       color: "orange",
     },

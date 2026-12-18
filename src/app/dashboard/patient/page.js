@@ -32,7 +32,7 @@ export default async function PatientDashboard() {
       status: { $in: ["pending", "confirmed"] },
       appointmentDateKey: { $gte: today },
     }),
-    appointments.countDocuments({ ...filter, status: "completed" }),
+    appointments.countDocuments({ ...filter, status: { $in: ["finished", "completed"] } }),
     appointments.countDocuments({ ...filter, status: "cancelled" }),
     appointments.find({
       ...filter,
@@ -69,7 +69,7 @@ export default async function PatientDashboard() {
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <StatCard title="Total Appointments" value={String(total)} description="All your appointments" icon={CalendarDays} color="blue" />
         <StatCard title="Upcoming" value={String(upcoming)} description="Scheduled appointments" icon={Clock} color="orange" />
-        <StatCard title="Completed" value={String(completed)} description="Completed consultations" icon={HeartPulse} color="green" />
+        <StatCard title="Finished" value={String(completed)} description="Finished consultations" icon={HeartPulse} color="green" />
         <StatCard title="Cancelled" value={String(cancelled)} description="Cancelled appointments" icon={XCircle} color="purple" />
       </section>
 

@@ -47,8 +47,8 @@ export default async function AdminSettingsPage() {
         <div>
           <h2 className="font-bold text-[#102A56]">Payments</h2>
           <p className="mt-1 text-sm leading-6 text-slate-500">
-            Online payments are not enabled. SSLCommerz integration is scheduled as the final phase after all
-            dashboards are complete. Transaction records in database: {transactionCount}. Platform departments: {departmentCount}.
+            Stripe Checkout records paid status on appointments. Separate transaction records in database: {transactionCount}.
+            Platform departments: {departmentCount}.
           </p>
         </div>
       </div>

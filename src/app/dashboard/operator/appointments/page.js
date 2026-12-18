@@ -59,7 +59,7 @@ async function AppointmentsInner({ searchParams }) {
         </h1>
         <p className="mt-1 text-sm text-slate-400">
           {isDoctor
-            ? "Accept, reject or complete appointments assigned to you."
+            ? "Accept, reject or finish appointments assigned to you."
             : "Appointments for doctors associated with your clinic."}{" "}
           {total} total.
         </p>

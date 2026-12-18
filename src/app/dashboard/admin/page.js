@@ -51,7 +51,7 @@ export default async function AdminDashboard() {
     db.collection("doctors").countDocuments({ verificationStatus: "pending" }),
     db.collection("clinics").countDocuments({ verificationStatus: "pending" }),
     db.collection("appointments").countDocuments({}),
-    db.collection("appointments").countDocuments({ status: "completed" }),
+    db.collection("appointments").countDocuments({ status: { $in: ["finished", "completed"] } }),
     db.collection("appointments").countDocuments({ status: "cancelled" }),
     db.collection("user").find({}, { projection: { name: 1, email: 1, role: 1, operatorType: 1, createdAt: 1 } }).sort({ createdAt: -1 }).limit(5).toArray(),
     db.collection("appointments").find({}).sort({ createdAt: -1 }).limit(5).toArray(),

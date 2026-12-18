@@ -1,6 +1,7 @@
 const styles = {
   pending: "bg-amber-50 text-amber-700 ring-amber-200",
   confirmed: "bg-blue-50 text-blue-700 ring-blue-200",
+  finished: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   completed: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   cancelled: "bg-red-50 text-red-600 ring-red-200",
   rejected: "bg-red-50 text-red-600 ring-red-200",

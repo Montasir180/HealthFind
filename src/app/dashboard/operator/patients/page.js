@@ -27,7 +27,11 @@ export default async function OperatorPatientsPage() {
         $group: {
           _id: "$patientId",
           appointments: { $sum: 1 },
-          completed: { $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] } },
+          completed: {
+            $sum: {
+              $cond: [{ $in: ["$status", ["finished", "completed"]] }, 1, 0],
+            },
+          },
           lastVisit: { $max: "$appointmentDate" },
         },
       },
@@ -65,7 +69,7 @@ export default async function OperatorPatientsPage() {
               <tr className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
                 <th className="px-5 py-3 font-semibold">Patient</th>
                 <th className="px-5 py-3 font-semibold">Appointments</th>
-                <th className="px-5 py-3 font-semibold">Completed</th>
+                <th className="px-5 py-3 font-semibold">Finished</th>
                 <th className="px-5 py-3 font-semibold">Last Visit</th>
               </tr>
             </thead>

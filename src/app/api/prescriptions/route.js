@@ -92,7 +92,7 @@ export async function POST(request) {
       if (!ObjectId.isValid(appointmentId)) return jsonError("Invalid appointment", 400);
       appointmentFilter._id = new ObjectId(appointmentId);
     } else {
-      appointmentFilter.status = { $in: ["confirmed", "completed"] };
+      appointmentFilter.status = { $in: ["confirmed", "finished", "completed"] };
     }
     const appointment = await db.collection("appointments").findOne(
       appointmentFilter,

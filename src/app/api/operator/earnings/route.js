@@ -3,11 +3,6 @@ import { connection } from "next/server";
 import { requireApiRole, jsonOk, jsonError } from "@/lib/api";
 import { getDatabase } from "@/lib/db";
 
-/**
- * Earnings are only reported from real payment records. Payment
- * integration is not enabled yet, so this returns counts derived from
- * appointments and explicitly reports payments as unavailable.
- */
 export async function GET() {
   await connection();
   const { user, response } = await requireApiRole(["operator"]);
@@ -21,27 +16,29 @@ export async function GET() {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    const [completedCount, completedThisMonth, pendingPaymentCount, transactionCount] =
+    const [completedCount, completedThisMonth, pendingPaymentCount, paidAppointmentCount, transactionCount] =
       await Promise.all([
-        appointments.countDocuments({ ...filter, status: "completed" }),
+        appointments.countDocuments({ ...filter, status: { $in: ["finished", "completed"] } }),
         appointments.countDocuments({
           ...filter,
-          status: "completed",
+          status: { $in: ["finished", "completed"] },
           appointmentDate: { $gte: monthStart },
         }),
         appointments.countDocuments({
           ...filter,
-          status: "completed",
-          paymentStatus: { $ne: "paid" },
+          status: "confirmed",
+          paymentStatus: "unpaid",
         }),
+        appointments.countDocuments({ ...filter, paymentStatus: "paid" }),
         db.collection("transactions").countDocuments({ doctorId: user.id }).catch(() => 0),
       ]);
 
     return jsonOk({
-      paymentsEnabled: false,
+      paymentsEnabled: true,
       completedConsultations: completedCount,
       completedThisMonth,
-      pendingPayments: pendingPaymentCount,
+      awaitingPatientPayment: pendingPaymentCount,
+      paidAppointments: paidAppointmentCount,
       transactions: transactionCount,
       totalEarnings: null,
       monthlyEarnings: null,

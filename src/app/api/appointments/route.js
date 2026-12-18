@@ -234,6 +234,7 @@ export async function POST(request) {
         endTime: selectedSlot.endTime,
       },
       consultationFee: doctor.consultationFee || 0,
+      appointmentStatus: "pending",
       status: "pending",
       paymentStatus: "unpaid",
       reason: reason?.trim() || "",
