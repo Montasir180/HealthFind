@@ -13,10 +13,20 @@ function confirmedAppointmentFilter() {
 }
 
 async function recordProcessedEvent(events, event) {
+  const session =
+    event.data?.object?.object === "checkout.session"
+      ? event.data.object
+      : null;
+
   try {
     await events.insertOne({
       _id: event.id,
       type: event.type,
+      ...(session && {
+        stripeCheckoutSessionId: session.id,
+        appointmentId: session.metadata?.appointmentId || null,
+        paymentStatus: session.payment_status || null,
+      }),
       processedAt: new Date(),
     });
   } catch (error) {
@@ -180,6 +190,16 @@ export async function POST(request) {
           session.mode !== "payment" ||
           session.currency !== STRIPE_CURRENCY
         ) {
+          console.error("Stripe webhook checkout metadata invalid", {
+            eventId: event.id,
+            checkoutSessionId: session.id,
+            hasAppointmentId: Boolean(appointmentId),
+            hasPatientId: Boolean(patientId),
+            clientReferenceMatches: session.client_reference_id === appointmentId,
+            hasIdempotencyKey: Boolean(idempotencyKey),
+            mode: session.mode,
+            currency: session.currency,
+          });
           return Response.json({ received: false, message: "Invalid checkout metadata" }, { status: 400 });
         }
 
@@ -244,10 +264,20 @@ export async function POST(request) {
               !["paid", "refunded"].includes(current?.paymentStatus) ||
               current.stripeCheckoutSessionId !== session.id
             ) {
+              console.error("Stripe webhook appointment payment state changed", {
+                eventId: event.id,
+                checkoutSessionId: session.id,
+                appointmentId,
+              });
               return Response.json({ received: false, message: "Appointment payment state changed" }, { status: 409 });
             }
           }
 
+          console.info("Stripe webhook confirmed appointment payment", {
+            eventId: event.id,
+            checkoutSessionId: session.id,
+            appointmentId,
+          });
           await saveTransaction(db, {
             appointment,
             event,
@@ -263,6 +293,11 @@ export async function POST(request) {
             stripeCheckoutSessionId: session.id,
           });
           if (!alreadyPaid) {
+            console.error("Stripe webhook could not find matching confirmed appointment", {
+              eventId: event.id,
+              checkoutSessionId: session.id,
+              appointmentId,
+            });
             return Response.json({ received: false, message: "No matching confirmed appointment" }, { status: 409 });
           }
 
@@ -275,6 +310,12 @@ export async function POST(request) {
             paymentMethod,
           });
         }
+      } else if (event.type === "checkout.session.completed") {
+        console.warn("Stripe Checkout completed before payment settled", {
+          eventId: event.id,
+          checkoutSessionId: session.id,
+          paymentStatus: session.payment_status,
+        });
       }
     } else if (event.type === "checkout.session.async_payment_failed") {
       const session = event.data.object;

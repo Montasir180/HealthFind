@@ -4,6 +4,7 @@ import { CalendarDays } from "lucide-react";
 import { requireRole } from "@/lib/auth-guard";
 import { listAppointments, APPOINTMENT_STATUSES } from "@/lib/appointments";
 import AppointmentTable from "@/components/dashboard/AppointmentTable";
+import CheckoutReturnStatus from "@/components/dashboard/CheckoutReturnStatus";
 import EmptyState from "@/components/dashboard/EmptyState";
 import PaginationLinks from "@/components/dashboard/PaginationLinks";
 import ReviewForm from "@/components/dashboard/ReviewForm";
@@ -57,6 +58,7 @@ async function AppointmentsInner({ searchParams }) {
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-14 py-6 space-y-6">
+      <CheckoutReturnStatus checkout={params.checkout} sessionId={params.session_id} />
       <div>
         <h1 className="text-2xl font-bold text-[#102A56]">My Appointments</h1>
         <p className="mt-1 text-sm text-slate-400">Search, filter and manage your appointments. {total} total.</p>

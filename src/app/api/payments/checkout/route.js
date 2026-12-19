@@ -20,6 +20,31 @@ function checkoutUrlFor(session) {
   return session.url;
 }
 
+export async function GET(request) {
+  const { user, response } = await requireApiRole(["patient"]);
+  if (response) return response;
+
+  const sessionId = new URL(request.url).searchParams.get("session_id");
+  if (!sessionId || sessionId.length > 255) {
+    return jsonError("A valid session_id is required", 400);
+  }
+
+  try {
+    const appointment = await (await getDatabase())
+      .collection("appointments")
+      .findOne(
+        { patientId: user.id, stripeCheckoutSessionId: sessionId },
+        { projection: { paymentStatus: 1 } }
+      );
+
+    if (!appointment) return jsonError("Checkout session not found", 404);
+    return jsonOk({ paymentStatus: appointment.paymentStatus || "unpaid" });
+  } catch (error) {
+    console.error("Stripe Checkout status lookup error:", error);
+    return jsonError("Unable to check payment status", 500);
+  }
+}
+
 export async function POST(request) {
   const { user, response } = await requireApiRole(["patient"]);
   if (response) return response;
