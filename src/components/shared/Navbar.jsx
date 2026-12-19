@@ -78,7 +78,7 @@ export default function Navbar() {
   );
 
   return (
-    <header className="relative z-50 mx-auto w-full max-w-[1440px] px-5 pt-5 md:px-10 md:pt-8">
+    <header className="sticky top-0 z-50 mx-auto w-full max-w-[1440px] px-5 pt-5 md:px-10 md:pt-8">
 
       <nav className="relative flex h-[76px] items-center justify-between rounded-2xl border border-white/60 bg-white/35 px-5 shadow-[0_8px_40px_rgba(30,64,175,0.04)] backdrop-blur-2xl md:px-10">
 
