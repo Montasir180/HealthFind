@@ -41,12 +41,20 @@ MONGODB_DB=
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=
 GEMINI_API_KEY=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 ```
 
 `GEMINI_API_KEY` is used only by the server-side AI Assistant API route. Do not
 prefix it with `NEXT_PUBLIC_` or expose it in client-side code.
+
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are read only by
+`src/lib/auth.js` for Better Auth's Google provider. They must stay server-side
+(never `NEXT_PUBLIC_`). In the Google Cloud console, add these authorized
+redirect URIs to the OAuth client: `http://localhost:3000/api/auth/callback/google`
+and `https://your-domain.com/api/auth/callback/google`.
 
 Open [http://localhost:3000](http://localhost:3000).
 For local development, install the Stripe CLI, run `npm run dev`, then run

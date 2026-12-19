@@ -16,6 +16,7 @@ import {
 
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPath } from "@/lib/dashboard";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 
 function SignInForm() {
   const router = useRouter();
@@ -251,6 +252,28 @@ function SignInForm() {
                 {!loading && <ArrowRight size={19} />}
               </button>
             </form>
+
+            {/* SOCIAL SIGN IN */}
+            <div
+              className="my-6 flex items-center gap-4"
+              aria-hidden="true"
+            >
+              <span className="h-px flex-1 bg-slate-200" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                OR
+              </span>
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            <GoogleSignInButton
+              label="Sign in with Google"
+              callbackURL={
+                safeRedirect
+                  ? `/auth/callback?redirect=${encodeURIComponent(safeRedirect)}`
+                  : "/auth/callback"
+              }
+              errorCallbackURL="/auth/callback?from=sign-in"
+            />
 
             <p className="mt-8 text-center text-sm text-slate-500">
               Don&apos;t have an account?{" "}

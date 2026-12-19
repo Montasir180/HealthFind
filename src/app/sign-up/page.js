@@ -24,6 +24,7 @@ import {
 
 import { authClient } from "@/lib/auth-client";
 import { getDashboardPath } from "@/lib/dashboard";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
 
 const accountTypes = [
   {
@@ -774,6 +775,33 @@ export default function SignUpPage() {
               </button>
 
             </form>
+
+            {/* SOCIAL SIGN UP */}
+            <div
+              className="my-6 flex items-center gap-4"
+              aria-hidden="true"
+            >
+              <span className="h-px flex-1 bg-slate-200" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                OR
+              </span>
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            <GoogleSignInButton
+              label="Sign up with Google"
+              requestSignUp
+              callbackURL="/auth/callback"
+              errorCallbackURL="/auth/callback?from=sign-up"
+            />
+
+            {accountType !== "patient" && (
+              <p className="mt-4 text-center text-xs leading-5 text-slate-400">
+                Google sign-up creates a Patient account. To register as a{" "}
+                {accountType === "doctor" ? "Doctor" : "Clinic"}, complete the
+                form above.
+              </p>
+            )}
 
             <p className="mt-7 text-center text-sm text-slate-500">
 

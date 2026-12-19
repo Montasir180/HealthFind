@@ -18,6 +18,27 @@ export const auth = betterAuth({
     minPasswordLength: 8,
   },
 
+  // Google OAuth (server-side only — these values never reach the client).
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    },
+  },
+
+  account: {
+    accountLinking: {
+      enabled: true,
+      // A verified Google address may be linked to an existing email/password
+      // account with the same email, so signing in both ways never creates a
+      // second user record.
+      trustedProviders: ["google"],
+      // Local email/password accounts are created without email verification;
+      // Google asserts ownership of the address itself, so linking is allowed.
+      requireLocalEmailVerified: false,
+    },
+  },
+
   user: {
     additionalFields: {
       // Registration selection
@@ -136,11 +157,18 @@ export const auth = betterAuth({
 
           const accountType = user.accountType;
 
-          if (!["patient", "doctor", "clinic"].includes(accountType)) {
+          // Social sign-ups (Google) do not carry a registration selection, so
+          // they are created as patients. Never infer a privileged role here.
+          const resolvedAccountType =
+            accountType === undefined || accountType === null || accountType === ""
+              ? "patient"
+              : accountType;
+
+          if (!["patient", "doctor", "clinic"].includes(resolvedAccountType)) {
             throw new Error("Invalid registration type.");
           }
 
-          if (accountType === "patient") {
+          if (resolvedAccountType === "patient") {
             return {
               data: {
                 ...user,
@@ -155,9 +183,9 @@ export const auth = betterAuth({
           return {
             data: {
               ...user,
-              accountType,
+              accountType: resolvedAccountType,
               role: "operator",
-              operatorType: accountType,
+              operatorType: resolvedAccountType,
               operatorStatus: "pending",
             },
           };
