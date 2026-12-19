@@ -16,6 +16,8 @@ import {
   LoaderCircle,
 } from "lucide-react";
 
+const REQUEST_TIMEOUT_MS = 190000;
+
 export default function AIAssistant() {
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
@@ -43,11 +45,15 @@ export default function AIAssistant() {
     setError("");
     setIsSending(true);
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
     try {
       const response = await fetch("/api/ai-assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: requestMessages }),
+        signal: controller.signal,
       });
       const result = await response.json();
 
@@ -66,12 +72,15 @@ export default function AIAssistant() {
         },
       ]);
     } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : "The AI assistant could not respond. Please try again."
-      );
+      const errorMessage =
+        requestError?.name === "AbortError"
+          ? "The AI assistant took too long to respond. Please try again."
+          : requestError instanceof Error
+            ? requestError.message
+            : "The AI assistant could not respond. Please try again.";
+      setError(errorMessage);
     } finally {
+      window.clearTimeout(timeoutId);
       setIsSending(false);
     }
   }
