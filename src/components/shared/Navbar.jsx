@@ -13,7 +13,6 @@ const navLinks = [
   { name: "Find Doctor", href: "/doctors" },
   { name: "AI Assistant", href: "/#ai-assistant" },
   { name: "About Us", href: "/about" },
-  { name: "Contact Us", href: "/contact" },
 ];
 
 function getInitials(name) {
