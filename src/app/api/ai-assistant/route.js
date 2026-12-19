@@ -18,13 +18,15 @@ const DEPARTMENT_ALIASES = {
 
 const DEPARTMENTS = Object.keys(DEPARTMENT_ALIASES);
 const EMERGENCY_PATTERNS = [
-  /\b(?:can't|cannot|unable to)\s+breathe\b|\bnot breathing\b|\bsevere difficulty breathing\b/i,
-  /\b(?:severe|crushing|sudden)\s+chest (?:pain|pressure)\b|\bheart attack\b/i,
-  /\b(?:face droop|sudden one-sided weakness|slurred speech|trouble speaking|stroke symptoms?)\b/i,
+  /\b(?:can't|cannot|unable to)\s+breathe\b|\bnot breathing\b|\b(?:difficulty|trouble) breathing\b|\bshortness of breath\b/i,
+  /\bchest pain\b|\bchest pressure\b|\bheart attack\b/i,
+  /\b(?:face droop|face drooping|sudden one-sided weakness|weakness on one side|slurred speech|trouble speaking|stroke symptoms?)\b/i,
   /\b(?:unconscious|unresponsive|not waking up)\b/i,
   /\b(?:severe bleeding|bleeding heavily)\b/i,
   /\b(?:seizure|convulsion)\b/i,
   /\b(?:severe allergic reaction|throat closing|throat swelling)\b/i,
+  /\b(?:sudden severe headache|worst headache of my life)\b/i,
+  /\b(?:overdose|poisoning)\b/i,
   /\b(?:suicidal thoughts|suicide plan|want to kill myself)\b/i,
 ];
 
@@ -111,58 +113,58 @@ function getDoctorDepartment(doctor, requestedDepartments) {
 async function findRecommendedDoctors(departments) {
   if (!departments.length) return [];
 
-  const searchTerms = departments.flatMap((department) => DEPARTMENT_ALIASES[department]);
   const fields = ["department", "specialization", "specialty"];
-  const matches = searchTerms.flatMap((term) =>
-    fields.map((field) => ({
-      [field]: { $regex: `^${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
-    }))
+  const collection = await getCollection("doctors");
+
+  const groupedDoctors = await Promise.all(
+    departments.map(async (requestedDepartment) => {
+      const matches = DEPARTMENT_ALIASES[requestedDepartment].flatMap((term) =>
+        fields.map((field) => ({
+          [field]: {
+            $regex: `^${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+            $options: "i",
+          },
+        }))
+      );
+      const doctors = await collection
+        .find({
+          verificationStatus: "approved",
+          isActive: true,
+          $or: matches,
+        })
+        .project({
+          userId: 1,
+          name: 1,
+          department: 1,
+          specialization: 1,
+          specialty: 1,
+          hospitalName: 1,
+          location: 1,
+          experience: 1,
+        })
+        .sort({ name: 1 })
+        .limit(3)
+        .toArray();
+
+      return doctors
+        .filter((doctor) =>
+          getDoctorDepartment(doctor, [requestedDepartment]) === requestedDepartment &&
+          typeof doctor.userId === "string" &&
+          doctor.userId
+        )
+        .map((doctor) => ({
+          id: doctor.userId,
+          name: doctor.name || "HealthFind doctor",
+          department: requestedDepartment,
+          specialization: doctor.specialization || doctor.specialty || doctor.department || requestedDepartment,
+          hospital: doctor.hospitalName || "",
+          location: doctor.location || "",
+          experience: Number.isFinite(doctor.experience) ? doctor.experience : null,
+        }));
+    })
   );
 
-  const collection = await getCollection("doctors");
-  const doctors = await collection
-    .find({
-      verificationStatus: "approved",
-      isActive: true,
-      $or: matches,
-    })
-    .project({
-      userId: 1,
-      name: 1,
-      department: 1,
-      specialization: 1,
-      specialty: 1,
-      hospitalName: 1,
-      location: 1,
-      experience: 1,
-    })
-    .sort({ name: 1 })
-    .limit(30)
-    .toArray();
-
-  const countsByDepartment = new Map();
-  return doctors
-    .map((doctor) => {
-      const department = getDoctorDepartment(doctor, departments);
-      if (!department || typeof doctor.userId !== "string" || !doctor.userId) {
-        return null;
-      }
-
-      const count = countsByDepartment.get(department) || 0;
-      if (count >= 3) return null;
-      countsByDepartment.set(department, count + 1);
-
-      return {
-        id: doctor.userId,
-        name: doctor.name || "HealthFind doctor",
-        department,
-        specialization: doctor.specialization || doctor.specialty || doctor.department || department,
-        hospital: doctor.hospitalName || "",
-        location: doctor.location || "",
-        experience: Number.isFinite(doctor.experience) ? doctor.experience : null,
-      };
-    })
-    .filter(Boolean);
+  return groupedDoctors.flat();
 }
 
 export async function POST(request) {
@@ -249,7 +251,8 @@ export async function POST(request) {
     );
   }
 
-  if (typeof result.answer !== "string" || !Array.isArray(result.departments)) {
+  const answer = typeof result.answer === "string" ? result.answer.trim() : "";
+  if (!answer || !Array.isArray(result.departments)) {
     return NextResponse.json(
       { success: false, message: "The AI assistant returned an incomplete response. Please try again." },
       { status: 502 }
@@ -275,7 +278,7 @@ export async function POST(request) {
 
   return NextResponse.json({
     success: true,
-    reply: result.answer.trim().slice(0, 2400),
+    reply: answer.slice(0, 2400),
     departments,
     doctors,
     emergency: false,

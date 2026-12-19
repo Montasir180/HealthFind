@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
@@ -21,6 +21,11 @@ export default function AIAssistant() {
   const [question, setQuestion] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, isSending]);
 
   async function sendQuestion(value = question) {
     const content = value.trim();
@@ -228,7 +233,7 @@ export default function AIAssistant() {
                       <span className="h-1.5 w-1.5 rounded-full bg-green-400" />
 
                       <span className="text-[10px] text-blue-100">
-                        Assistant Preview
+                        General health guidance
                       </span>
                     </div>
                   </div>
@@ -367,6 +372,7 @@ export default function AIAssistant() {
                     </div>
                   </div>
                 )}
+                <div ref={messagesEndRef} aria-hidden="true" />
               </div>
 
               {/* Chat Input Preview */}

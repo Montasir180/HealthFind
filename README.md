@@ -40,9 +40,13 @@ MONGODB_URI=
 MONGODB_DB=
 BETTER_AUTH_URL=http://localhost:3000
 BETTER_AUTH_SECRET=
+GEMINI_API_KEY=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 ```
+
+`GEMINI_API_KEY` is used only by the server-side AI Assistant API route. Do not
+prefix it with `NEXT_PUBLIC_` or expose it in client-side code.
 
 Open [http://localhost:3000](http://localhost:3000).
 For local development, install the Stripe CLI, run `npm run dev`, then run
