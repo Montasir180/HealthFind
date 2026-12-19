@@ -24,6 +24,105 @@ async function recordProcessedEvent(events, event) {
   }
 }
 
+function eventDate(event) {
+  return new Date(event.created * 1000);
+}
+
+function paymentIntentIdOf(value) {
+  return typeof value === "string" ? value : value?.id || null;
+}
+
+async function getPaymentMethod(session) {
+  const paymentIntentId = paymentIntentIdOf(session.payment_intent);
+  if (!paymentIntentId) {
+    return session.payment_method_types?.join(", ") || "Unknown";
+  }
+
+  try {
+    const paymentIntent = await getStripe().paymentIntents.retrieve(paymentIntentId, {
+      expand: ["latest_charge"],
+    });
+    const charge =
+      typeof paymentIntent.latest_charge === "object"
+        ? paymentIntent.latest_charge
+        : null;
+
+    return (
+      charge?.payment_method_details?.type ||
+      paymentIntent.payment_method?.type ||
+      session.payment_method_types?.join(", ") ||
+      "Unknown"
+    );
+  } catch (error) {
+    console.error("Unable to retrieve Stripe payment method details:", error);
+    return session.payment_method_types?.join(", ") || "Unknown";
+  }
+}
+
+async function saveTransaction(db, { appointment, event, session, paymentStatus, paymentMethod }) {
+  const patientRef =
+    ObjectId.isValid(appointment.patientId)
+      ? new ObjectId(appointment.patientId)
+      : appointment.patientId;
+  const [patient, doctor] = await Promise.all([
+    db.collection("user").findOne(
+      { _id: patientRef },
+      { projection: { name: 1, email: 1 } }
+    ),
+    db.collection("doctors").findOne(
+      { userId: appointment.doctorId },
+      { projection: { name: 1 } }
+    ),
+  ]);
+  const now = eventDate(event);
+  const transaction = {
+    transactionId: paymentIntentIdOf(session.payment_intent) || session.id,
+    stripeCheckoutSessionId: session.id,
+    stripePaymentIntentId: paymentIntentIdOf(session.payment_intent),
+    appointmentId: appointment._id.toString(),
+    patientId: appointment.patientId,
+    patientName: patient?.name || "Patient",
+    patientEmail: patient?.email || "",
+    doctorId: appointment.doctorId,
+    doctorName: doctor?.name || "Doctor",
+    amount: session.amount_total,
+    currency: session.currency || STRIPE_CURRENCY,
+    paymentMethod,
+    paymentStatus,
+    transactionDate: now,
+    updatedAt: new Date(),
+  };
+  const transactions = db.collection("transactions");
+  const existing = await transactions.findOne({ _id: session.id });
+
+  if (!existing) {
+    try {
+      await transactions.insertOne({
+        _id: session.id,
+        ...transaction,
+        createdAt: now,
+      });
+      return;
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+    }
+  }
+
+  const current = await transactions.findOne({ _id: session.id });
+  if (
+    (current?.paymentStatus === "refunded" && paymentStatus !== "refunded") ||
+    (current?.paymentStatus === "paid" && paymentStatus === "failed")
+  ) {
+    return;
+  }
+
+  await transactions.updateOne(
+    { _id: session.id },
+    { $set: transaction },
+    { upsert: true }
+  );
+}
+
 export async function POST(request) {
   const signature = request.headers.get("stripe-signature");
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -47,9 +146,6 @@ export async function POST(request) {
   try {
     const db = await getDatabase();
     const events = db.collection("stripeWebhookEvents");
-    if (await events.findOne({ _id: event.id }, { projection: { _id: 1 } })) {
-      return Response.json({ received: true, duplicate: true });
-    }
 
     if (event.type === "checkout.session.expired") {
       const session = event.data.object;
@@ -114,10 +210,8 @@ export async function POST(request) {
             return Response.json({ received: false, message: "Checkout amount mismatch" }, { status: 400 });
           }
 
-          const paymentIntentId =
-            typeof session.payment_intent === "string"
-              ? session.payment_intent
-              : session.payment_intent?.id;
+          const paymentIntentId = paymentIntentIdOf(session.payment_intent);
+          const paymentMethod = await getPaymentMethod(session);
           const result = await appointments.updateOne(
             {
               _id: appointmentObjectId,
@@ -130,7 +224,10 @@ export async function POST(request) {
                 paymentStatus: "paid",
                 stripeCheckoutSessionId: session.id,
                 ...(paymentIntentId ? { stripePaymentIntentId: paymentIntentId } : {}),
-                paidAt: new Date(),
+                stripeAmountTotal: session.amount_total,
+                stripeCurrency: session.currency || STRIPE_CURRENCY,
+                stripePaymentMethod: paymentMethod,
+                paidAt: eventDate(event),
                 updatedAt: new Date(),
               },
               $unset: {
@@ -144,22 +241,122 @@ export async function POST(request) {
           if (result.matchedCount === 0) {
             const current = await appointments.findOne({ _id: appointmentObjectId });
             if (
-              current?.paymentStatus !== "paid" ||
+              !["paid", "refunded"].includes(current?.paymentStatus) ||
               current.stripeCheckoutSessionId !== session.id
             ) {
               return Response.json({ received: false, message: "Appointment payment state changed" }, { status: 409 });
             }
           }
+
+          await saveTransaction(db, {
+            appointment,
+            event,
+            session,
+            paymentStatus: "paid",
+            paymentMethod,
+          });
         } else {
           const alreadyPaid = await appointments.findOne({
             _id: appointmentObjectId,
             patientId,
-            paymentStatus: "paid",
+            paymentStatus: { $in: ["paid", "refunded"] },
             stripeCheckoutSessionId: session.id,
           });
           if (!alreadyPaid) {
             return Response.json({ received: false, message: "No matching confirmed appointment" }, { status: 409 });
           }
+
+          const paymentMethod = await getPaymentMethod(session);
+          await saveTransaction(db, {
+            appointment: alreadyPaid,
+            event,
+            session,
+            paymentStatus: "paid",
+            paymentMethod,
+          });
+        }
+      }
+    } else if (event.type === "checkout.session.async_payment_failed") {
+      const session = event.data.object;
+      const appointmentId = session.metadata?.appointmentId;
+      const patientId = session.metadata?.patientId;
+      const idempotencyKey = session.metadata?.checkoutIdempotencyKey;
+
+      if (
+        appointmentId &&
+        ObjectId.isValid(appointmentId) &&
+        patientId &&
+        session.client_reference_id === appointmentId &&
+        idempotencyKey &&
+        session.mode === "payment" &&
+        session.currency === STRIPE_CURRENCY
+      ) {
+        const appointment = await db.collection("appointments").findOne({
+          _id: new ObjectId(appointmentId),
+          patientId,
+          $and: [
+            confirmedAppointmentFilter(),
+            {
+              $or: [
+                { stripeCheckoutSessionId: session.id },
+                {
+                  stripeCheckoutSessionId: { $exists: false },
+                  stripeCheckoutIdempotencyKey: idempotencyKey,
+                },
+              ],
+            },
+          ],
+        });
+
+        if (appointment) {
+          const expectedAmount = Math.round(Number(appointment.consultationFee) * 100);
+          if (!Number.isSafeInteger(expectedAmount) || expectedAmount <= 0 || session.amount_total !== expectedAmount) {
+            return Response.json({ received: false, message: "Checkout amount mismatch" }, { status: 400 });
+          }
+
+          await saveTransaction(db, {
+            appointment,
+            event,
+            session,
+            paymentStatus: "failed",
+            paymentMethod: await getPaymentMethod(session),
+          });
+          await db.collection("appointments").updateOne(
+            {
+              _id: appointment._id,
+              stripeCheckoutSessionId: session.id,
+              paymentStatus: "unpaid",
+            },
+            {
+              $unset: {
+                stripeCheckoutSessionId: "",
+                stripeCheckoutIdempotencyKey: "",
+              },
+              $set: { updatedAt: new Date() },
+            }
+          );
+        }
+      }
+    } else if (event.type === "charge.refunded") {
+      const charge = event.data.object;
+      const paymentIntentId = paymentIntentIdOf(charge.payment_intent);
+      if (paymentIntentId) {
+        const hasRefund = charge.amount_refunded > 0;
+        const transactionUpdate = {
+          amountRefunded: charge.amount_refunded,
+          refundUpdatedAt: eventDate(event),
+          updatedAt: new Date(),
+        };
+        if (hasRefund) transactionUpdate.paymentStatus = "refunded";
+        await db.collection("transactions").updateMany(
+          { stripePaymentIntentId: paymentIntentId },
+          { $set: transactionUpdate }
+        );
+        if (hasRefund) {
+          await db.collection("appointments").updateOne(
+            { stripePaymentIntentId: paymentIntentId, paymentStatus: "paid" },
+            { $set: { paymentStatus: "refunded", updatedAt: new Date() } }
+          );
         }
       }
     }

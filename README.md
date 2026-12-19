@@ -52,7 +52,9 @@ Stripe cannot deliver webhooks directly to a localhost URL.
 
 For production, configure the public `/api/payments/webhook` URL in Stripe and
 subscribe to `checkout.session.completed`,
-`checkout.session.async_payment_succeeded`, and `checkout.session.expired`.
+`checkout.session.async_payment_succeeded`,
+`checkout.session.async_payment_failed`, `checkout.session.expired`,
+and `charge.refunded`.
 Use that endpoint's signing secret as `STRIPE_WEBHOOK_SECRET`.
 
 ## Scripts

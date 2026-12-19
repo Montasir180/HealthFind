@@ -11,7 +11,7 @@ import { getDashboardPath } from "@/lib/dashboard";
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Find Doctor", href: "/doctors" },
-  { name: "Our Services", href: "/services" },
+  { name: "AI Assistant", href: "/#ai-assistant" },
   { name: "About Us", href: "/about" },
   { name: "Contact Us", href: "/contact" },
 ];

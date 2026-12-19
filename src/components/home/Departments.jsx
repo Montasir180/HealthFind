@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import {
@@ -15,7 +18,6 @@ const departments = [
     id: 1,
     name: "Cardiology",
     description: "Expert care for your heart and cardiovascular health.",
-    doctors: "24+ Doctors",
     icon: HeartPulse,
     color: "#EF4444",
     bg: "#FEF2F2",
@@ -24,7 +26,6 @@ const departments = [
     id: 2,
     name: "Neurology",
     description: "Specialized treatment for brain and nervous system.",
-    doctors: "18+ Doctors",
     icon: Brain,
     color: "#8B5CF6",
     bg: "#F5F3FF",
@@ -33,7 +34,6 @@ const departments = [
     id: 3,
     name: "Pediatrics",
     description: "Gentle and dedicated healthcare for your children.",
-    doctors: "32+ Doctors",
     icon: Baby,
     color: "#0EA5E9",
     bg: "#F0F9FF",
@@ -42,7 +42,6 @@ const departments = [
     id: 4,
     name: "Orthopedics",
     description: "Advanced care for bones, joints and muscles.",
-    doctors: "16+ Doctors",
     icon: Bone,
     color: "#D97706",
     bg: "#FFFBEB",
@@ -51,7 +50,6 @@ const departments = [
     id: 5,
     name: "Ophthalmology",
     description: "Professional eye care for clearer vision.",
-    doctors: "12+ Doctors",
     icon: Eye,
     color: "#0891B2",
     bg: "#ECFEFF",
@@ -60,7 +58,6 @@ const departments = [
     id: 6,
     name: "General Medicine",
     description: "Complete primary healthcare for everyday wellness.",
-    doctors: "40+ Doctors",
     icon: Stethoscope,
     color: "#16A34A",
     bg: "#F0FDF4",
@@ -68,8 +65,52 @@ const departments = [
 ];
 
 export default function Departments() {
+  const [doctorCounts, setDoctorCounts] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchDoctorCounts = async () => {
+      try {
+        const response = await fetch("/api/departments", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !data.counts || typeof data.counts !== "object") {
+          throw new Error(data.message || "Failed to fetch departments");
+        }
+
+        setDoctorCounts(data.counts);
+        setError(false);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error("Department fetch error:", err);
+          setError(true);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchDoctorCounts();
+
+    // Refresh doctor counts every 30 seconds
+    const interval = setInterval(fetchDoctorCounts, 30000);
+
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+    };
+  }, []);
+
   return (
-    <section className="relative mx-auto max-w-[1440px] px-5 py-24 md:px-10 lg:px-16">
+    <section className="relative mx-auto max-w-360 px-5 py-24 md:px-10 lg:px-16">
 
       {/* Section Heading */}
       <div className="mb-14 flex flex-col justify-between gap-6 md:flex-row md:items-end">
@@ -80,12 +121,12 @@ export default function Departments() {
             Medical Specialties
           </span>
 
-          <h2 className="max-w-[550px] text-3xl font-bold leading-tight tracking-tight text-[#102A56] md:text-4xl lg:text-5xl">
+          <h2 className="max-w-137.5 text-3xl font-bold leading-tight tracking-tight text-[#102A56] md:text-4xl lg:text-5xl">
             Find the Right Care for{" "}
             <span className="text-[#2563EB]">Your Health</span>
           </h2>
 
-          <p className="mt-4 max-w-[500px] text-sm leading-7 text-slate-500 md:text-base">
+          <p className="mt-4 max-w-125 text-sm leading-7 text-slate-500 md:text-base">
             Explore our medical departments and connect with experienced
             specialists dedicated to your wellbeing.
           </p>
@@ -110,6 +151,9 @@ export default function Departments() {
 
         {departments.map((department) => {
           const Icon = department.icon;
+
+          const count =
+            doctorCounts[department.name.toLowerCase()] ?? 0;
 
           return (
             <Link
@@ -151,14 +195,18 @@ export default function Departments() {
                   {department.name}
                 </h3>
 
-                <p className="mt-3 min-h-[48px] text-sm leading-6 text-slate-500">
+                <p className="mt-3 min-h-12 text-sm leading-6 text-slate-500">
                   {department.description}
                 </p>
 
                 <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
 
                   <span className="text-xs font-semibold text-slate-500">
-                    {department.doctors}
+                    {loading
+                      ? "Loading doctors..."
+                      : error
+                        ? "Count unavailable"
+                        : `${count} ${count === 1 ? "Doctor" : "Doctors"}`}
                   </span>
 
                   <span className="text-xs font-bold text-[#2563EB]">

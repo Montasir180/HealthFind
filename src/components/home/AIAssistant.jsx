@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 
@@ -8,19 +9,78 @@ import {
   Sparkles,
   ArrowUpRight,
   Send,
-  HeartPulse,
-  Brain,
   Stethoscope,
   ShieldCheck,
-  MessageCircle,
   Activity,
   CheckCircle2,
-  Plus,
+  LoaderCircle,
 } from "lucide-react";
 
 export default function AIAssistant() {
+  const [messages, setMessages] = useState([]);
+  const [question, setQuestion] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function sendQuestion(value = question) {
+    const content = value.trim();
+    if (!content || isSending) return;
+
+    const previousMessages =
+      messages.at(-1)?.role === "user" ? messages.slice(0, -1) : messages;
+    const userMessage = { role: "user", content };
+    const conversation = [...previousMessages, userMessage];
+    const requestMessages = conversation.slice(-12);
+    if (requestMessages[0]?.role === "assistant") requestMessages.shift();
+
+    setMessages(conversation);
+    setQuestion("");
+    setError("");
+    setIsSending(true);
+
+    try {
+      const response = await fetch("/api/ai-assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: requestMessages }),
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "The AI assistant could not respond. Please try again.");
+      }
+
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          content: result.reply,
+          departments: result.departments || [],
+          doctors: result.doctors || [],
+          emergency: result.emergency === true,
+        },
+      ]);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "The AI assistant could not respond. Please try again."
+      );
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    sendQuestion();
+  }
+
   return (
-    <section className="relative mx-auto max-w-[1440px] overflow-hidden px-5 py-24 md:px-10 lg:px-16">
+    <section
+      id="ai-assistant"
+      className="relative mx-auto max-w-[1440px] scroll-mt-24 overflow-hidden px-5 py-24 md:px-10 lg:px-16"
+    >
 
       {/* Background Decoration */}
       <div className="absolute right-0 top-20 h-80 w-80 rounded-full bg-blue-100/60 blur-[100px]" />
@@ -87,7 +147,7 @@ export default function AIAssistant() {
 
             {/* CTA */}
             <Link
-              href="/ai-assistant"
+              href="#healthfind-ai-chat"
               className="group mt-10 inline-flex items-center gap-3 rounded-full bg-[#123EAD] px-7 py-4 text-sm font-bold text-white shadow-lg shadow-blue-900/15 transition-all duration-300 hover:-translate-y-1 hover:bg-[#102A56]"
             >
               Try AI Assistant
@@ -115,6 +175,7 @@ export default function AIAssistant() {
 
           {/* RIGHT CHAT PREVIEW */}
           <motion.div
+            id="healthfind-ai-chat"
             initial={{ opacity: 0, x: 30, scale: 0.96 }}
             whileInView={{ opacity: 1, x: 0, scale: 1 }}
             viewport={{ once: true }}
@@ -179,137 +240,174 @@ export default function AIAssistant() {
               </div>
 
               {/* Chat Body */}
-              <div className="space-y-6 bg-[#F8FAFC] p-5 sm:p-7">
-
-                {/* AI Welcome */}
-                <div className="flex items-start gap-3">
-
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-[#2563EB]">
-                    <Bot size={19} />
-                  </div>
-
-                  <div className="max-w-[85%] rounded-2xl rounded-tl-none border border-slate-100 bg-white p-4 shadow-sm">
-                    <p className="text-xs leading-6 text-slate-600">
-                      Hello! I&apos;m your HealthFind AI Assistant.
-                      How can I help you today?
-                    </p>
-                  </div>
-
-                </div>
-
-                {/* User Message */}
-                <div className="flex justify-end">
-
-                  <div className="max-w-[85%] rounded-2xl rounded-tr-none bg-[#123EAD] p-4 shadow-sm">
-                    <p className="text-xs leading-6 text-white">
-                      I&apos;ve been experiencing frequent headaches.
-                      Which specialist should I consult?
-                    </p>
-                  </div>
-
-                </div>
-
-                {/* AI Response */}
-                <div className="flex items-start gap-3">
-
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-[#2563EB]">
-                    <Bot size={19} />
-                  </div>
-
-                  <div className="flex-1 rounded-2xl rounded-tl-none border border-slate-100 bg-white p-4 shadow-sm">
-
-                    <p className="text-xs leading-6 text-slate-600">
-                      Frequent headaches can have different causes.
-                      A neurologist may be an appropriate specialist
-                      to discuss your symptoms with.
-                    </p>
-
-                    <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/70 p-3">
-
-                      <div className="flex items-center gap-2">
-                        <Brain
-                          size={18}
-                          className="text-[#2563EB]"
-                        />
-
-                        <span className="text-xs font-bold text-[#123EAD]">
-                          Suggested Department
-                        </span>
-                      </div>
-
-                      <p className="mt-2 text-sm font-bold text-[#102A56]">
-                        Neurology
-                      </p>
-
-                      <Link
-                        href="/doctors?department=Neurology"
-                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#2563EB] hover:underline"
-                      >
-                        Explore Specialists
-                        <ArrowUpRight size={13} />
-                      </Link>
-
+              <div
+                aria-live="polite"
+                className="max-h-[460px] space-y-5 overflow-y-auto bg-[#F8FAFC] p-5 sm:p-7"
+              >
+                {messages.length === 0 ? (
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-[#2563EB]">
+                      <Bot size={19} />
                     </div>
-
-                    <p className="mt-3 text-[10px] leading-5 text-slate-400">
-                      This is general information, not a diagnosis.
-                      Seek urgent medical care for a sudden, severe
-                      headache or other concerning symptoms.
-                    </p>
-
+                    <div className="max-w-[85%] rounded-2xl rounded-tl-none border border-slate-100 bg-white p-4 shadow-sm">
+                      <p className="text-xs leading-6 text-slate-600">
+                        Hello! I&apos;m your HealthFind AI Assistant. Share a health question or describe what you&apos;re concerned about, and I&apos;ll offer general guidance.
+                      </p>
+                    </div>
                   </div>
+                ) : (
+                  messages.map((message, index) => (
+                    <div
+                      key={`${message.role}-${index}`}
+                      className={message.role === "user" ? "flex justify-end" : "flex items-start gap-3"}
+                    >
+                      {message.role === "assistant" && (
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-[#2563EB]">
+                          <Bot size={19} />
+                        </div>
+                      )}
 
-                </div>
-
-                {/* Suggested Questions */}
-                <div>
-                  <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Suggested Questions
-                  </p>
-
-                  <div className="flex flex-wrap gap-2">
-
-                    {[
-                      "Find a cardiologist",
-                      "Explore specialists",
-                      "Book an appointment",
-                    ].map((question) => (
-                      <Link
-                        href="/ai-assistant"
-                        key={question}
-                        className="rounded-full border border-blue-100 bg-white px-3 py-2 text-[10px] font-medium text-[#2563EB] transition hover:bg-blue-50"
+                      <div
+                        className={
+                          message.role === "user"
+                            ? "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-none bg-[#123EAD] p-4 text-xs leading-6 text-white shadow-sm"
+                            : `min-w-0 flex-1 whitespace-pre-wrap break-words rounded-2xl rounded-tl-none border p-4 text-xs leading-6 shadow-sm ${
+                                message.emergency
+                                  ? "border-red-200 bg-red-50 text-red-800"
+                                  : "border-slate-100 bg-white text-slate-600"
+                              }`
+                        }
                       >
-                        {question}
-                      </Link>
-                    ))}
+                        <p>{message.content}</p>
 
+                        {message.role === "assistant" && message.departments.length > 0 && (
+                          <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/70 p-3">
+                            <div className="flex items-center gap-2">
+                              <Stethoscope size={17} className="text-[#2563EB]" />
+                              <span className="text-xs font-bold text-[#123EAD]">
+                                Suggested departments
+                              </span>
+                            </div>
+
+                            <div className="mt-3 space-y-3">
+                              {message.departments.map((department) => (
+                                <div key={department}>
+                                  <Link
+                                    href={`/doctors?department=${encodeURIComponent(department)}`}
+                                    className="inline-flex items-center gap-1 text-xs font-bold text-[#102A56] hover:text-[#2563EB]"
+                                  >
+                                    {department}
+                                    <ArrowUpRight size={13} />
+                                  </Link>
+
+                                  <div className="mt-2 space-y-2">
+                                    {message.doctors
+                                      .filter((doctor) => doctor.department === department)
+                                      .map((doctor) => (
+                                        <Link
+                                          key={doctor.id}
+                                          href={`/doctors/${encodeURIComponent(doctor.id)}`}
+                                          className="block rounded-lg border border-blue-100 bg-white px-3 py-2 transition hover:border-blue-300"
+                                        >
+                                          <span className="block text-xs font-semibold text-slate-700">
+                                            {doctor.name}
+                                          </span>
+                                          <span className="mt-0.5 block text-[10px] text-slate-500">
+                                            {[doctor.specialization, doctor.location || doctor.hospital]
+                                              .filter(Boolean)
+                                              .join(" · ")}
+                                          </span>
+                                        </Link>
+                                      ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+
+                            {message.doctors.length === 0 && (
+                              <p className="mt-3 text-[11px] leading-5 text-slate-500">
+                                No approved, active specialists matching these departments are available right now.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                {isSending && (
+                  <div className="flex items-center gap-3 text-xs text-slate-500" role="status">
+                    <LoaderCircle size={17} className="animate-spin text-[#2563EB]" />
+                    Generating health guidance...
                   </div>
-                </div>
+                )}
 
+                {messages.length === 0 && (
+                  <div>
+                    <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Try asking
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        "I have frequent headaches. What kind of doctor should I see?",
+                        "Find a cardiologist",
+                        "How can I prepare for a doctor visit?",
+                      ].map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          disabled={isSending}
+                          onClick={() => sendQuestion(suggestion)}
+                          className="rounded-full border border-blue-100 bg-white px-3 py-2 text-left text-[10px] font-medium text-[#2563EB] transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Chat Input Preview */}
               <div className="border-t border-slate-100 bg-white p-5">
+                {error && (
+                  <p role="alert" className="mb-3 text-xs leading-5 text-red-600">
+                    {error}
+                  </p>
+                )}
 
-                <div className="flex items-center gap-3 rounded-full border border-slate-200 bg-slate-50 px-4 py-3">
+                <form
+                  onSubmit={handleSubmit}
+                  className="flex items-center gap-3 rounded-full border border-slate-200 bg-slate-50 px-4 py-2"
+                >
+                  <input
+                    aria-label="Ask a health question"
+                    autoComplete="off"
+                    maxLength={1200}
+                    value={question}
+                    onChange={(event) => setQuestion(event.target.value)}
+                    disabled={isSending}
+                    placeholder="Ask your health question..."
+                    className="min-w-0 flex-1 bg-transparent py-2 text-xs text-slate-700 outline-none placeholder:text-slate-400 disabled:opacity-60"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Send message"
+                    disabled={isSending || !question.trim()}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#123EAD] text-white transition hover:bg-[#102A56] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isSending ? (
+                      <LoaderCircle size={16} className="animate-spin" />
+                    ) : (
+                      <Send size={16} />
+                    )}
+                  </button>
+                </form>
 
-                  <Plus size={18} className="text-slate-400" />
-
-                  <span className="flex-1 text-xs text-slate-400">
-                    Ask your health question...
-                  </span>
-
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#123EAD] text-white">
-                    <Send size={16} />
-                  </div>
-
-                </div>
-
-                <p className="mt-3 text-center text-[9px] text-slate-400">
-                  AI responses may be inaccurate. Always consult a
-                  qualified healthcare professional.
+                <p className="mt-3 text-center text-[9px] leading-4 text-slate-400">
+                  General information only—not a diagnosis or treatment. For emergencies, contact local emergency services or go to the nearest emergency department.
                 </p>
-
               </div>
 
             </div>
